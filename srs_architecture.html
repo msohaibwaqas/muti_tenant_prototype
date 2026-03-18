@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SRS & Security Architecture — Laravel Multi-Business SaaS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+:root {
+  --ink:     #080b0f;
+  --ink2:    #0d1117;
+  --ink3:    #121820;
+  --ink4:    #18202b;
+  --ink5:    #1f2a38;
+  --wire:    #1e2d3d;
+  --wire2:   #243447;
+  --dim:     #3d5166;
+  --muted:   #6b8299;
+  --body:    #9fb3c8;
+  --text:    #d4e4f4;
+  --bright:  #eaf4ff;
+  --cyan:    #00c8f0;
+  --cyan2:   #0099cc;
+  --green:   #00e8a2;
+  --amber:   #f0a500;
+  --red:     #ff4566;
+  --indigo:  #7c9ef8;
+  --teal:    #0fd9c0;
+
+  --f-display: 'Fraunces', Georgia, serif;
+  --f-mono:    'JetBrains Mono', 'Courier New', monospace;
+  --f-body:    'DM Sans', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--f-body);
+  background: var(--ink);
+  color: var(--body);
+  font-size: 14px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── LAYOUT ─────────────────────────────── */
+.shell { display: flex; min-height: 100vh; }
+
+.nav {
+  width: 248px;
+  flex-shrink: 0;
+  background: var(--ink2);
+  border-right: 1px solid var(--wire);
+  position: fixed;
+  inset: 0 auto 0 0;
+  overflow-y: auto;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+}
+.nav::-webkit-scrollbar { width: 3px; }
+.nav::-webkit-scrollbar-thumb { background: var(--wire2); }
+
+.page { margin-left: 248px; }
+
+/* ─── NAV ─────────────────────────────────── */
+.nav-brand {
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--wire);
+  flex-shrink: 0;
+}
+.nav-tag {
+  font-family: var(--f-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-tag::before {
+  content: '';
+  width: 20px; height: 1px;
+  background: var(--cyan);
+  display: block;
+}
+.nav-name {
+  font-family: var(--f-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+.nav-links { padding: 12px 0 24px; flex: 1; }
+.nav-group {
+  font-family: var(--f-mono);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 14px 20px 5px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px;
+  font-size: 11.5px;
+  font-family: var(--f-body);
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: all .15s ease;
+  cursor: pointer;
+}
+.nav-item:hover { color: var(--text); background: rgba(0,200,240,.04); }
+.nav-item.on { color: var(--cyan); border-left-color: var(--cyan); background: rgba(0,200,240,.06); }
+.nav-pip {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--dim);
+  flex-shrink: 0;
+  transition: background .15s;
+}
+.nav-item:hover .nav-pip, .nav-item.on .nav-pip { background: var(--cyan); }
+.nbadge {
+  margin-left: auto;
+  font-family: var(--f-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+.nb-red { background: rgba(255,69,102,.15); color: var(--red); }
+.nb-cyan { background: rgba(0,200,240,.1); color: var(--cyan); }
+
+/* ─── COVER ───────────────────────────────── */
+.cover {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 80px 80px;
+  border-bottom: 1px solid var(--wire);
+  overflow: hidden;
+}
+.cover-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 800px 600px at 80% -10%, rgba(0,200,240,.045) 0%, transparent 60%),
+    radial-gradient(ellipse 500px 500px at -5% 110%, rgba(0,232,162,.035) 0%, transparent 60%);
+}
+.cover-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(30,45,61,.5) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,45,61,.5) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.cover-scan {
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: .15;
+  animation: scan 8s ease-in-out infinite;
+}
+@keyframes scan {
+  0%, 100% { top: 5%; opacity: 0; }
+  15% { opacity: .15; }
+  85% { opacity: .15; }
+  100% { top: 95%; opacity: 0; }
+}
+
+.cover-body { position: relative; z-index: 1; max-width: 860px; }
+
+.cover-kicker {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  animation: fadeup .6s .1s ease forwards;
+}
+.cover-kicker::before {
+  content: '//';
+  color: var(--dim);
+  font-weight: 700;
+}
+
+.cover-h1 {
+  font-family: var(--f-display);
+  font-size: clamp(40px, 6vw, 72px);
+  font-weight: 900;
+  line-height: .96;
+  color: var(--bright);
+  letter-spacing: -2px;
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeup .7s .2s ease forwards;
+}
+.cover-h1 em {
+  font-style: italic;
+  color: var(--cyan);
+  font-weight: 300;
+}
+
+.cover-sub {
+  font-family: var(--f-body);
+  font-size: 16px;
+  color: var(--muted);
+  font-weight: 300;
+  max-width: 560px;
+  margin: 20px 0 40px;
+  line-height: 1.7;
+  opacity: 0;
+  animation: fadeup .7s .35s ease forwards;
+}
+
+.cover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 52px;
+  opacity: 0;
+  animation: fadeup .7s .45s ease forwards;
+}
+.chip {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid;
+}
+.c-cyan   { border-color: rgba(0,200,240,.3);   color: var(--cyan);   background: rgba(0,200,240,.06); }
+.c-green  { border-color: rgba(0,232,162,.3);   color: var(--green);  background: rgba(0,232,162,.06); }
+.c-amber  { border-color: rgba(240,165,0,.3);   color: var(--amber);  background: rgba(240,165,0,.06); }
+.c-red    { border-color: rgba(255,69,102,.3);  color: var(--red);    background: rgba(255,69,102,.06); }
+.c-indigo { border-color: rgba(124,158,248,.3); color: var(--indigo); background: rgba(124,158,248,.06); }
+
+.cover-stats {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--wire);
+  border-radius: 8px;
+  overflow: hidden;
+  opacity: 0;
+  animation: fadeup .7s .55s ease forwards;
+}
+.stat {
+  flex: 1;
+  padding: 18px 24px;
+  border-right: 1px solid var(--wire);
+  position: relative;
+}
+.stat:last-child { border-right: none; }
+.stat::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: var(--cyan);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.stat:hover::before { opacity: 1; }
+.stat-n {
+  font-family: var(--f-display);
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--bright);
+  line-height: 1;
+  letter-spacing: -1px;
+}
+.stat-n sup { font-size: 14px; color: var(--cyan); }
+.stat-l {
+  font-family: var(--f-mono);
+  font-size: 8.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-top: 4px;
+}
+
+@keyframes fadeup {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── SECTIONS ─────────────────────────────── */
+.section {
+  padding: 72px 80px;
+  border-bottom: 1px solid var(--wire);
+  position: relative;
+}
+.section::before {
+  content: attr(data-n);
+  position: absolute;
+  top: 60px; right: 72px;
+  font-family: var(--f-display);
+  font-size: 130px;
+  font-weight: 900;
+  color: rgba(255,255,255,.018);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  letter-spacing: -4px;
+}
+
+.sec-eye {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sec-eye::before { content: '//'; color: var(--dim); font-weight: 700; }
+
+.sec-h {
+  font-family: var(--f-display);
+  font-size: clamp(26px, 3.5vw, 44px);
+  font-weight: 900;
+  color: var(--bright);
+  line-height: 1.05;
+  letter-spacing: -1px;
+  margin-bottom: 14px;
+}
+
+.sec-lead {
+  font-size: 14.5px;
+  color: var(--muted);
+  font-weight: 300;
+  max-width: 680px;
+  margin-bottom: 44px;
+  line-height: 1.75;
+}
+
+/* ─── H3 / H4 ─────────────────────────────── */
+h3 {
+  font-family: var(--f-display);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 40px 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h3::before {
+  content: '';
+  display: block;
+  width: 3px; height: 18px;
+  background: var(--cyan);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+h4 {
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin: 24px 0 10px;
+}
+p { color: var(--muted); margin-bottom: 12px; font-size: 13.5px; line-height: 1.8; font-weight: 300; }
+
+/* ─── CARDS ───────────────────────────────── */
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 16px 0; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr;      gap: 14px; margin: 16px 0; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin: 16px 0; }
+
+.card {
+  background: var(--ink3);
+  border: 1px solid var(--wire);
+  border-radius: 8px;
+  padding: 18px 20px;
+  transition: border-color .2s, background .2s;
+  position: relative;
+  overflow: hidden;
+}
+.card:hover { border-color: var(--wire2); }
+.card-t {
+  font-family: var(--f-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 7px;
+}
+.card-b { font-size: 12px; color: var(--muted); line-height: 1.6; font-weight: 300; }
+
+/* accented cards */
+.ac { border-top: 2px solid var(--cyan); }
+.ac-g { border-top-color: var(--green); }
+.ac-r { border-top-color: var(--red); }
+.ac-a { border-top-color: var(--amber); }
+.ac-i { border-top-color: var(--indigo); }
+.ac-t { border-top-color: var(--teal); }
+
+/* left-border variant */
+.lc { border-left: 3px solid var(--cyan); background: rgba(0,200,240,.025); }
+.lc-g { border-left-color: var(--green); background: rgba(0,232,162,.025); }
+.lc-r { border-left-color: var(--red);   background: rgba(255,69,102,.025); }
+.lc-a { border-left-color: var(--amber); background: rgba(240,165,0,.025); }
+.lc-i { border-left-color: var(--indigo);background: rgba(124,158,248,.025); }
+
+/* ─── STACK DIAGRAM ───────────────────────── */
+.stack { display: flex; flex-direction: column; gap: 2px; margin: 16px 0; }
+.stack-row {
+  display: flex;
+  align-items: stretch;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--wire);
+  transition: border-color .2s;
+}
+.stack-row:hover { border-color: var(--wire2); }
+.stack-lbl {
+  width: 156px;
+  flex-shrink: 0;
+  padding: 10px 14px;
+  font-family: var(--f-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+}
+.stack-body {
+  flex: 1;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  border-left: 1px solid var(--wire);
+}
+.stag {
+  font-family: var(--f-mono);
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--ink4);
+  border: 1px solid var(--wire);
+  color: var(--dim);
+}
+.sl-c { background: rgba(0,200,240,.08);   color: var(--cyan);   }
+.sl-g { background: rgba(0,232,162,.08);   color: var(--green);  }
+.sl-a { background: rgba(240,165,0,.08);   color: var(--amber);  }
+.sl-r { background: rgba(255,69,102,.08);  color: var(--red);    }
+.sl-i { background: rgba(124,158,248,.08); color: var(--indigo); }
+.sl-d { background: var(--ink3); color: var(--muted); }
+
+/* ─── CODE ────────────────────────────────── */
+pre {
+  background: var(--ink2);
+  border: 1px solid var(--wire);
+  border-top: 2px solid var(--wire2);
+  border-radius: 6px;
+  padding: 18px 22px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  line-height: 1.85;
+  overflow-x: auto;
+  margin: 14px 0;
+  position: relative;
+}
+pre::before {
+  content: '$ ';
+  color: var(--dim);
+  user-select: none;
+  position: absolute;
+  top: 18px; left: 22px;
+  font-size: 11.5px;
+}
+pre.no-prompt::before { display: none; }
+pre.no-prompt { padding-left: 22px; }
+pre::-webkit-scrollbar { height: 3px; }
+pre::-webkit-scrollbar-thumb { background: var(--wire2); border-radius: 2px; }
+
+.kw  { color: #79c0ff; }
+.str { color: #a5d6a7; }
+.cm  { color: #4a6a82; font-style: italic; }
+.fn  { color: #ffa657; }
+.cls { color: #f0abfc; }
+.num { color: #ff9500; }
+.op  { color: var(--muted); }
+.hl  { display: block; background: rgba(0,200,240,.06); margin: 0 -22px; padding: 0 22px; }
+
+code {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  background: var(--ink3);
+  color: var(--cyan);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--wire);
+}
+
+/* ─── TABLE ───────────────────────────────── */
+.tw { overflow-x: auto; margin: 16px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead th {
+  background: var(--ink3);
+  color: var(--text);
+  font-family: var(--f-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--wire2);
+}
+tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--wire);
+  color: var(--muted);
+  vertical-align: top;
+  line-height: 1.5;
+  font-weight: 300;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: rgba(255,255,255,.012); }
+td strong { color: var(--text); font-weight: 500; }
+
+/* ─── PILLS ───────────────────────────────── */
+.pill {
+  display: inline-block;
+  font-family: var(--f-mono);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+.p-g  { background: rgba(0,232,162,.12);  color: var(--green); }
+.p-r  { background: rgba(255,69,102,.12); color: var(--red); }
+.p-a  { background: rgba(240,165,0,.12);  color: var(--amber); }
+.p-c  { background: rgba(0,200,240,.12);  color: var(--cyan); }
+.p-i  { background: rgba(124,158,248,.12);color: var(--indigo); }
+
+/* ─── ALERTS ──────────────────────────────── */
+.alert {
+  border-radius: 6px;
+  padding: 14px 18px;
+  margin: 14px 0;
+  display: flex;
+  gap: 14px;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.alert-ico { font-family: var(--f-mono); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+.alert-txt { color: var(--muted); flex: 1; font-weight: 300; }
+.alert-txt strong {
+  font-family: var(--f-body);
+  font-weight: 500;
+  display: block;
+  margin-bottom: 3px;
+  font-size: 12.5px;
+}
+.a-crit { background: rgba(255,69,102,.06);  border: 1px solid rgba(255,69,102,.2); }
+.a-crit .alert-ico, .a-crit .alert-txt strong { color: var(--red); }
+.a-info { background: rgba(0,200,240,.05);   border: 1px solid rgba(0,200,240,.15); }
+.a-info .alert-ico, .a-info .alert-txt strong { color: var(--cyan); }
+.a-ok   { background: rgba(0,232,162,.05);   border: 1px solid rgba(0,232,162,.15); }
+.a-ok   .alert-ico, .a-ok   .alert-txt strong { color: var(--green); }
+.a-warn { background: rgba(240,165,0,.05);   border: 1px solid rgba(240,165,0,.2); }
+.a-warn .alert-ico, .a-warn .alert-txt strong { color: var(--amber); }
+
+/* ─── STEPS ───────────────────────────────── */
+.steps { margin: 16px 0; }
+.step {
+  display: flex;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--wire);
+}
+.step:last-child { border-bottom: none; }
+.step-n {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--cyan);
+  width: 28px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.step-t { font-family: var(--f-body); font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 5px; }
+.step-b { font-size: 12.5px; color: var(--muted); line-height: 1.65; font-weight: 300; }
+
+/* ─── TWO COLUMN ──────────────────────────── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.highlight {
+  background: rgba(0,200,240,.035);
+  border: 1px solid rgba(0,200,240,.1);
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin: 14px 0;
+}
+
+/* ─── LATENCY BAR ─────────────────────────── */
+.lat-row {
+  display: grid;
+  grid-template-columns: 160px 60px 1fr 100px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--wire);
+  font-size: 12px;
+}
+.lat-row:last-child { border-bottom: none; }
+.lat-label { font-family: var(--f-mono); font-size: 10px; color: var(--muted); }
+.lat-val   { font-family: var(--f-mono); font-size: 10.5px; color: var(--green); font-weight: 600; }
+.lat-bar-track { height: 4px; background: var(--ink4); border-radius: 2px; }
+.lat-bar-fill  { height: 4px; border-radius: 2px; background: var(--green); }
+
+/* ─── THREAT ROW ──────────────────────────── */
+.threat-grid { margin: 16px 0; }
+
+/* ─── SCROLLBAR ───────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--wire2); border-radius: 3px; }
+
+ul { padding-left: 18px; margin: 8px 0 12px; }
+li { color: var(--muted); font-size: 13px; margin-bottom: 4px; line-height: 1.65; font-weight: 300; }
+li strong { color: var(--text); font-weight: 500; }
+
+@media print { .nav { display:none; } .page { margin-left:0; } }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ══════════ NAVIGATION ══════════ -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="nav-tag">SRS · v1.0 · 2025</div>
+    <div class="nav-name">Multi-Business<br>SaaS Platform</div>
+  </div>
+  <div class="nav-links">
+    <div class="nav-group">Overview</div>
+    <a class="nav-item on" href="#cover"><span class="nav-pip"></span>Cover &amp; Metrics</a>
+    <a class="nav-item"    href="#s1"><span class="nav-pip"></span>System Requirements</a>
+    <a class="nav-item"    href="#s2"><span class="nav-pip"></span>Architecture Design</a>
+
+    <div class="nav-group">Performance</div>
+    <a class="nav-item" href="#s3"><span class="nav-pip"></span>Zero-Latency Strategy</a>
+    <a class="nav-item" href="#s4"><span class="nav-pip"></span>Database Optimization</a>
+    <a class="nav-item" href="#s5"><span class="nav-pip"></span>Caching Architecture</a>
+
+    <div class="nav-group">Security</div>
+    <a class="nav-item" href="#s6"><span class="nav-pip"></span>Threat Model <span class="nbadge nb-red">Critical</span></a>
+    <a class="nav-item" href="#s7"><span class="nav-pip"></span>Auth &amp; RBAC</a>
+    <a class="nav-item" href="#s8"><span class="nav-pip"></span>Data Protection</a>
+    <a class="nav-item" href="#s9"><span class="nav-pip"></span>API Security</a>
+    <a class="nav-item" href="#s10"><span class="nav-pip"></span>Network &amp; Perimeter</a>
+
+    <div class="nav-group">Operations</div>
+    <a class="nav-item" href="#s11"><span class="nav-pip"></span>Tenant Isolation</a>
+    <a class="nav-item" href="#s12"><span class="nav-pip"></span>Observability</a>
+    <a class="nav-item" href="#s13"><span class="nav-pip"></span>Disaster Recovery</a>
+    <a class="nav-item" href="#s14"><span class="nav-pip"></span>CI/CD Pipeline</a>
+    <a class="nav-item" href="#s15"><span class="nav-pip"></span>Compliance &amp; Audit <span class="nbadge nb-cyan">New</span></a>
+  </div>
+</nav>
+
+<!-- ══════════ MAIN ══════════ -->
+<main class="page">
+
+<!-- ── COVER ── -->
+<section class="cover" id="cover">
+  <div class="cover-bg"></div>
+  <div class="cover-grid"></div>
+  <div class="cover-scan"></div>
+  <div class="cover-body">
+    <div class="cover-kicker">Software Requirements Specification &amp; Architecture</div>
+    <h1 class="cover-h1">Build Fast.<br><em>Stay</em> Secure.</h1>
+    <p class="cover-sub">A complete technical blueprint for a zero-latency, breach-resistant, API-first multi-tenant SaaS platform — serving 20+ business verticals across web and mobile from one codebase.</p>
+    <div class="cover-chips">
+      <span class="chip c-cyan">Laravel 11</span>
+      <span class="chip c-cyan">PHP 8.3</span>
+      <span class="chip c-cyan">Flutter</span>
+      <span class="chip c-green">MySQL 8</span>
+      <span class="chip c-green">Redis 7</span>
+      <span class="chip c-green">API-First</span>
+      <span class="chip c-indigo">Multi-Tenant</span>
+      <span class="chip c-indigo">RBAC + ABAC</span>
+      <span class="chip c-amber">AES-256 at Rest</span>
+      <span class="chip c-amber">TLS 1.3</span>
+      <span class="chip c-red">Zero Trust</span>
+      <span class="chip c-red">OWASP Top 10</span>
+    </div>
+    <div class="cover-stats">
+      <div class="stat">
+        <div class="stat-n">90<sup>+</sup></div>
+        <div class="stat-l">DB Tables</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">35<sup>+</sup></div>
+        <div class="stat-l">Modules</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">10k<sup>+</sup></div>
+        <div class="stat-l">Tenants Ready</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">&lt;50<sup>ms</sup></div>
+        <div class="stat-l">API p95 Target</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">99<sup>.9%</sup></div>
+        <div class="stat-l">Uptime SLA</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n">0</div>
+        <div class="stat-l">Breach Tolerance</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ S1 — SYSTEM REQUIREMENTS ══════════ -->
+<section class="section" id="s1" data-n="01">
+  <div class="sec-eye">Section 01</div>
+  <h2 class="sec-h">System Requirements</h2>
+  <p class="sec-lead">Functional and non-functional requirements that define what the platform must achieve — and the non-negotiable standards it must satisfy — before any code is merged.</p>
+
+  <h3>Non-Functional Requirements</h3>
+  <div class="grid-3">
+    <div class="card ac">
+      <div class="card-t">Performance</div>
+      <div class="card-b">API p95 &lt;50ms · Web FCP &lt;1.2s · POS checkout &lt;200ms · Dashboard load &lt;800ms · 10,000 concurrent sessions</div>
+    </div>
+    <div class="card ac ac-g">
+      <div class="card-t">Availability</div>
+      <div class="card-b">99.9% uptime SLA · Planned maintenance &lt;2 hrs/month · RTO &lt;4 hours · RPO &lt;1 hour · Hot standby failover &lt;15 min</div>
+    </div>
+    <div class="card ac ac-r">
+      <div class="card-t">Security</div>
+      <div class="card-b">Zero breach tolerance · OWASP Top 10 compliance · AES-256 at rest · TLS 1.3 only · Full audit trail · Annual pen-test required</div>
+    </div>
+    <div class="card ac ac-i">
+      <div class="card-t">Scalability</div>
+      <div class="card-b">Horizontal scale 1–100+ servers · DB partitioned to 1B+ rows per table · No hard tenant ceiling by design</div>
+    </div>
+    <div class="card ac ac-a">
+      <div class="card-t">Reliability</div>
+      <div class="card-b">POS works fully offline · Conflict-free sync on reconnect · All writes idempotent via UUID · Zero data loss on network failure</div>
+    </div>
+    <div class="card ac ac-t">
+      <div class="card-t">Maintainability</div>
+      <div class="card-b">Module hot-swap without downtime · Zero-downtime deploys · Feature flags per tenant · Test coverage &gt;80% enforced in CI</div>
+    </div>
+  </div>
+
+  <h3>Capacity Planning</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Metric</th><th>Year 1</th><th>Year 2</th><th>Year 3</th><th>Architecture Decision</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Businesses (tenants)</strong></td><td>500</td><td>3,000</td><td>10,000+</td><td>Shared schema, business_id row isolation</td></tr>
+      <tr><td><strong>Concurrent users</strong></td><td>2,000</td><td>15,000</td><td>50,000</td><td>Redis sessions, PHP-FPM pool sizing</td></tr>
+      <tr><td><strong>API requests / day</strong></td><td>2M</td><td>20M</td><td>100M</td><td>Rate limiting, response caching, CDN</td></tr>
+      <tr><td><strong>Sales records / month</strong></td><td>5M</td><td>50M</td><td>500M</td><td>Table partitioning by YEAR(sale_date)</td></tr>
+      <tr><td><strong>Stock movements / month</strong></td><td>10M</td><td>100M</td><td>1B</td><td>Partition + archive to cold storage after 2 yrs</td></tr>
+      <tr><td><strong>File storage (docs, images)</strong></td><td>500 GB</td><td>5 TB</td><td>50 TB</td><td>S3-compatible object storage + CDN edge cache</td></tr>
+      <tr><td><strong>Database size</strong></td><td>50 GB</td><td>500 GB</td><td>5 TB</td><td>Read replicas, index optimization, partitioning</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Functional Module Matrix (sample)</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Business Type</th><th>Core Modules</th><th>Specialized Modules</th></tr></thead>
+    <tbody>
+      <tr><td><strong>School / College</strong></td><td>HR, Payroll, Attendance, Expenses, Accounts</td><td>Admissions, Exams, Fee Management, Library, Transport, Timetable</td></tr>
+      <tr><td><strong>University</strong></td><td>HR, Payroll, Attendance, Expenses, Accounts</td><td>+ Hostel, Research, Student Loans, Syllabus</td></tr>
+      <tr><td><strong>Retail / General Store</strong></td><td>POS, Inventory, Suppliers, Expenses, Accounts</td><td>Barcode, CRM, Delivery, Online Orders</td></tr>
+      <tr><td><strong>Medical / Pharmacy</strong></td><td>POS, Inventory, Suppliers, Accounts</td><td>Prescriptions, Expiry Tracking, CRM</td></tr>
+      <tr><td><strong>Jewelry Shop</strong></td><td>POS, Inventory, Accounts</td><td>Karat/Weight, Gold Rates, Repair/Service</td></tr>
+      <tr><td><strong>Flour / Rice Mill</strong></td><td>Inventory, Expenses, Accounts, HR</td><td>Raw Materials, Production, Milling, Quality Control, Warehouse</td></tr>
+      <tr><td><strong>Restaurant</strong></td><td>POS, Inventory, Expenses, Accounts</td><td>Table Management, Online Orders, Recipe/Formula, Kitchen Display</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ══════════ S2 — ARCHITECTURE ══════════ -->
+<section class="section" id="s2" data-n="02">
+  <div class="sec-eye">Section 02</div>
+  <h2 class="sec-h">System Architecture</h2>
+  <p class="sec-lead">An API-first layered monolith with modular decomposition. The web UI and Flutter mobile app are both thin clients of the same versioned JSON API — one codebase, every client, zero duplication of business logic.</p>
+
+  <h3>Application Layer Stack</h3>
+  <div class="stack">
+    <div class="stack-row">
+      <div class="stack-lbl sl-c">Clients</div>
+      <div class="stack-body">
+        <span class="stag sl-c">Web Browser (Blade + Alpine.js)</span>
+        <span class="stag sl-c">Flutter Android</span>
+        <span class="stag sl-c">Flutter iOS</span>
+        <span class="stag sl-d">Third-party API consumers</span>
+        <span class="stag sl-d">Super Admin Panel</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-i">Edge / CDN</div>
+      <div class="stack-body">
+        <span class="stag sl-i">Cloudflare CDN</span>
+        <span class="stag sl-i">WAF (OWASP ruleset)</span>
+        <span class="stag sl-i">DDoS Mitigation</span>
+        <span class="stag sl-i">TLS 1.3 Termination</span>
+        <span class="stag sl-i">Bot Challenge</span>
+        <span class="stag sl-i">Edge Rate Limits</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-c">Load Balancer</div>
+      <div class="stack-body">
+        <span class="stag sl-c">Nginx</span>
+        <span class="stag sl-d">Health checks</span>
+        <span class="stag sl-d">Stateless (no sticky sessions)</span>
+        <span class="stag sl-d">Security headers injected</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-g">API Gateway</div>
+      <div class="stack-body">
+        <span class="stag sl-g">ResolveTenant MW</span>
+        <span class="stag sl-g">Sanctum Auth</span>
+        <span class="stag sl-g">ModuleGate MW</span>
+        <span class="stag sl-g">RBAC Permission Check</span>
+        <span class="stag sl-g">Rate Limiter</span>
+        <span class="stag sl-d">Request Logger</span>
+        <span class="stag sl-d">ForceJSON MW</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-g">Service Layer</div>
+      <div class="stack-body">
+        <span class="stag sl-d">SaleService</span>
+        <span class="stag sl-d">PayrollService</span>
+        <span class="stag sl-d">InventoryService</span>
+        <span class="stag sl-d">AttendanceService</span>
+        <span class="stag sl-d">AccountingService</span>
+        <span class="stag sl-d">+ 30 module services</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-a">Data Layer</div>
+      <div class="stack-body">
+        <span class="stag sl-a">Eloquent + BelongsToTenant scope</span>
+        <span class="stag sl-d">Repository Pattern</span>
+        <span class="stag sl-d">DB Transactions</span>
+        <span class="stag sl-d">API Resources (JSON transform)</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-r">Infrastructure</div>
+      <div class="stack-body">
+        <span class="stag sl-r">MySQL 8.0 primary + replicas</span>
+        <span class="stag sl-r">Redis 7 (cache + queues + sessions)</span>
+        <span class="stag sl-d">S3 Object Storage</span>
+        <span class="stag sl-d">Firebase FCM</span>
+        <span class="stag sl-d">SMTP / SMS Gateway</span>
+      </div>
+    </div>
+    <div class="stack-row">
+      <div class="stack-lbl sl-d">Background</div>
+      <div class="stack-body">
+        <span class="stag sl-d">Laravel Horizon</span>
+        <span class="stag sl-d">6 named queues</span>
+        <span class="stag sl-d">Laravel Scheduler</span>
+        <span class="stag sl-d">Event listeners (async journal)</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>Request Lifecycle — Every Inbound Call</h3>
+  <div class="steps">
+    <div class="step"><div class="step-n">01</div><div><div class="step-t">Cloudflare Edge</div><div class="step-b">TLS 1.3 termination. WAF blocks SQLi, XSS, SSRF, RFI signatures before touching Laravel. DDoS mitigation. Rate limit 1,000 req/min per IP. Bot challenge on suspicious patterns. Connections using TLS &lt;1.3 are rejected.</div></div></div>
+    <div class="step"><div class="step-n">02</div><div><div class="step-t">Nginx → PHP-FPM</div><div class="step-b">Security headers injected globally (HSTS, CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy). Request body capped at 10MB. Slow-request timeout 30s. FPM pool isolates worker processes from each other.</div></div></div>
+    <div class="step"><div class="step-n">03</div><div><div class="step-t">ResolveTenant Middleware</div><div class="step-b">Subdomain extracted from Host header. Business record loaded from Redis (TTL 1hr) — zero DB query on cache hit. Bound to Laravel DI container as <code>tenant()</code>. Unknown or inactive subdomain → 404 immediately.</div></div></div>
+    <div class="step"><div class="step-n">04</div><div><div class="step-t">Sanctum Authentication</div><div class="step-b">Web: session cookie validated against Redis session store. Mobile/API: Bearer token hash verified, expiry checked. Failed auth → 401, logged to security channel with IP, user-agent, and subdomain.</div></div></div>
+    <div class="step"><div class="step-n">05</div><div><div class="step-t">ModuleGate Middleware</div><div class="step-b">Verifies that the module required by this route is enabled for the current tenant. Result cached per-tenant in Redis (TTL 1hr). Disabled module → 403. Zero DB query on cache hit.</div></div></div>
+    <div class="step"><div class="step-n">06</div><div><div class="step-t">RBAC Permission Check</div><div class="step-b">User's permission slug array is loaded from Redis (TTL 30min). Required permission verified before controller runs. Unauthorized → 403, written to audit log. Cannot be skipped — it lives in FormRequest::authorize().</div></div></div>
+    <div class="step"><div class="step-n">07</div><div><div class="step-t">FormRequest Validation</div><div class="step-b">All input validated against strict typed rules before the controller body executes. Eloquent parameterized queries make SQL injection architecturally impossible. <code>business_id</code> is always set from <code>tenant()</code>, never from the request body.</div></div></div>
+    <div class="step"><div class="step-n">08</div><div><div class="step-t">Controller → Service → Repository</div><div class="step-b">Thin controller delegates entirely to service. Service executes business logic inside <code>DB::transaction()</code>. Repository queries are filtered by BelongsToTenant global scope — cross-tenant access is architecturally impossible, not just policy.</div></div></div>
+    <div class="step"><div class="step-n">09</div><div><div class="step-t">API Resource → JSON Response</div><div class="step-b">Data transformed through typed API Resource classes. Sensitive fields (passwords, tokens, internal keys) never included by design — Resources are whitelists, not views. Envelope: <code>{success, data, message, meta, cursor}</code> — identical for web and mobile.</div></div></div>
+  </div>
+</section>
+
+<!-- ══════════ S3 — ZERO LATENCY ══════════ -->
+<section class="section" id="s3" data-n="03">
+  <div class="sec-eye">Section 03 — Performance</div>
+  <h2 class="sec-h">Zero-Latency Strategy</h2>
+  <p class="sec-lead">Latency is not one problem — it is a stack of independent problems. Each layer must be attacked separately. The goal is to make the database optional for most reads and keep PHP execution well under 20ms.</p>
+
+  <h3>Latency Budget Per Layer</h3>
+  <div style="margin:16px 0; border:1px solid var(--wire); border-radius:6px; overflow:hidden;">
+    <div class="lat-row" style="padding:10px 16px; background:var(--ink3); border-bottom:1px solid var(--wire2);">
+      <span style="font-family:var(--f-mono);font-size:8.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Layer</span>
+      <span style="font-family:var(--f-mono);font-size:8.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Budget</span>
+      <span style="font-family:var(--f-mono);font-size:8.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Technique</span>
+      <span style="font-family:var(--f-mono);font-size:8.5px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)">Status</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">DNS + TLS</span>
+      <span class="lat-val">0ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">Cloudflare DNS, TLS 1.3 0-RTT session resumption for returning clients</span>
+      <span class="pill p-g">CF handled</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">Tenant resolution</span>
+      <span class="lat-val">&lt;1ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">Redis cache hit — no DB query per request</span>
+      <span class="pill p-g">Cached</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">Auth check</span>
+      <span class="lat-val">&lt;2ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">Session/token lookup in Redis, not DB</span>
+      <span class="pill p-g">Cached</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">Permission check</span>
+      <span class="lat-val">&lt;1ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">User permission array stored in Redis per user</span>
+      <span class="pill p-g">Cached</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">DB (cache hit)</span>
+      <span class="lat-val">&lt;1ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">Result served from Redis — DB not touched</span>
+      <span class="pill p-g">Redis</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">DB (uncached)</span>
+      <span class="lat-val">&lt;10ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">Composite indexes, read-replica routing, no N+1</span>
+      <span class="pill p-a">Indexed</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px;">
+      <span class="lat-label">PHP execution</span>
+      <span class="lat-val">&lt;15ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">OPcache preloading, lean services, minimal allocations</span>
+      <span class="pill p-a">Optimized</span>
+    </div>
+    <div class="lat-row" style="padding:10px 16px; background:rgba(0,200,240,.04);">
+      <span class="lat-label" style="color:var(--cyan)">Total p95</span>
+      <span style="font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--cyan)">&lt;50ms</span>
+      <span style="font-size:11.5px;color:var(--muted)">All layers combined — measured by APM, not estimated</span>
+      <span class="pill p-c">Target</span>
+    </div>
+  </div>
+
+  <h3>PHP OPcache + Preloading</h3>
+  <pre class="no-prompt"><span class="cm">; /etc/php/8.3/fpm/php.ini — production settings</span>
+opcache.enable=1
+opcache.memory_consumption=256          <span class="cm">; fit entire app bytecode in shared memory</span>
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=0          <span class="cm">; NEVER recheck files in production</span>
+opcache.save_comments=0
+opcache.enable_file_override=1
+opcache.preload=/var/www/saas/preload.php   <span class="cm">; loads Laravel framework at FPM startup</span>
+opcache.preload_user=www-data               <span class="cm">; reduces per-request class-loading ~40%</span>
+
+<span class="cm">; PHP-FPM pool sizing — tune to available RAM</span>
+pm=dynamic
+pm.max_children=50
+pm.start_servers=10
+pm.min_spare_servers=5
+pm.max_spare_servers=20
+pm.max_requests=500     <span class="cm">; recycle workers to prevent memory creep</span>
+request_terminate_timeout=30s</pre>
+
+  <h3>Read Replica Query Routing</h3>
+  <pre class="no-prompt"><span class="cm">// config/database.php — automatic read/write split</span>
+<span class="str">'mysql'</span> => [
+    <span class="str">'read'</span>  => [<span class="str">'host'</span> => [<span class="str">'replica-1.db'</span>, <span class="str">'replica-2.db'</span>]],
+    <span class="str">'write'</span> => [<span class="str">'host'</span> => <span class="str">'primary.db'</span>],
+    <span class="str">'sticky'</span> => <span class="kw">true</span>,  <span class="cm">// read-your-own-writes guarantee within one request</span>
+]
+<span class="cm">// SELECTs auto-route to replicas (≈80% of traffic)</span>
+<span class="cm">// INSERT/UPDATE/DELETE → primary only</span>
+<span class="cm">// DB::transaction() forces entire block to primary</span></pre>
+
+  <h3>Async Queue Offloading</h3>
+  <div class="grid-3">
+    <div class="card lc">
+      <div class="card-t">Dispatched Async (queue)</div>
+      <div class="card-b">Journal entry creation · SMS/email/push notifications · PDF generation · Activity log writes · Dashboard cache warming · Payroll slip PDFs</div>
+    </div>
+    <div class="card lc lc-a">
+      <div class="card-t">Kept Synchronous</div>
+      <div class="card-b">Stock deduction (atomic with sale) · Payment recording · Fee invoice creation · Auth checks · Any operation where the user needs immediate confirmation</div>
+    </div>
+    <div class="card lc lc-g">
+      <div class="card-t">Queue Configuration</div>
+      <div class="card-b">Redis driver · Horizon dashboard · 6 named priority queues · 3× retry with exponential backoff · Dead-letter queue for permanent failures</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ S4 — DB OPTIMIZATION ══════════ -->
+<section class="section" id="s4" data-n="04">
+  <div class="sec-eye">Section 04 — Performance</div>
+  <h2 class="sec-h">Database Optimization</h2>
+  <p class="sec-lead">The database is where most latency originates and where most injection attacks land. Every query must be index-backed. Every user input must go through parameterized query binding — no exceptions.</p>
+
+  <h3>Critical Composite Indexes</h3>
+  <pre class="no-prompt"><span class="cm">-- Every high-frequency access pattern has a dedicated composite index</span>
+<span class="cm">-- Rule: if it appears in a WHERE clause more than once, it gets an index</span>
+
+<span class="cm">-- Sales: tenant-scoped date range (most common report query pattern)</span>
+<span class="cls">ALTER TABLE</span> sales <span class="cls">ADD INDEX</span> idx_biz_date (business_id, sale_date, status);
+<span class="cls">ALTER TABLE</span> sales <span class="cls">ADD UNIQUE INDEX</span> idx_invoice (business_id, invoice_no);
+<span class="cls">ALTER TABLE</span> sales <span class="cls">ADD INDEX</span> idx_biz_cust (business_id, customer_id, sale_date);
+
+<span class="cm">-- Products: barcode + name lookup (hot path — called on every POS scan)</span>
+<span class="cls">ALTER TABLE</span> products <span class="cls">ADD UNIQUE INDEX</span> idx_barcode (business_id, barcode);
+<span class="cls">ALTER TABLE</span> products <span class="cls">ADD FULLTEXT INDEX</span> idx_search (name, description);
+
+<span class="cm">-- Stock: single-row lookup per product per warehouse per variant</span>
+<span class="cls">ALTER TABLE</span> stock <span class="cls">ADD UNIQUE INDEX</span> idx_stock (warehouse_id, product_id, variant_id);
+
+<span class="cm">-- Attendance: unique per person per date — prevents duplicate punches</span>
+<span class="cls">ALTER TABLE</span> attendances <span class="cls">ADD UNIQUE INDEX</span> idx_att (business_id, attendee_type, attendee_id, date);
+
+<span class="cm">-- Sync idempotency: UUID deduplication for offline-first POS</span>
+<span class="cls">ALTER TABLE</span> sales <span class="cls">ADD UNIQUE INDEX</span> idx_uuid (business_id, local_uuid);</pre>
+
+  <h3>Year-Based Table Partitioning</h3>
+  <pre class="no-prompt"><span class="cm">-- Partition high-volume tables by year</span>
+<span class="cm">-- Queries on 2025 data never scan 2024 partition files → massive I/O savings</span>
+
+<span class="cls">ALTER TABLE</span> sales
+  <span class="cls">PARTITION BY RANGE</span> (<span class="fn">YEAR</span>(sale_date)) (
+    <span class="cls">PARTITION</span> p2024 <span class="cls">VALUES LESS THAN</span> (<span class="num">2025</span>),
+    <span class="cls">PARTITION</span> p2025 <span class="cls">VALUES LESS THAN</span> (<span class="num">2026</span>),
+    <span class="cls">PARTITION</span> p2026 <span class="cls">VALUES LESS THAN</span> (<span class="num">2027</span>),
+    <span class="cls">PARTITION</span> pmax  <span class="cls">VALUES LESS THAN MAXVALUE</span>
+  );
+<span class="cm">-- Same pattern applied to: stock_movements, activity_logs, notifications</span>
+<span class="cm">-- Adding a new year partition = ALTER TABLE, zero downtime, zero data migration</span></pre>
+
+  <h3>Mandatory Eager Loading Policy</h3>
+  <div class="alert a-crit">
+    <span class="alert-ico">!</span>
+    <div class="alert-txt"><strong>Deployment Blocker</strong> Any controller returning a collection without explicit eager loading is rejected at code review. A bare <code>Model::paginate(25)</code> that lazy-loads relationships in the view equals 26+ queries. Use Laravel Telescope in development to catch N+1 before staging. The CI pipeline includes a query-count assertion on key endpoints — exceeding the threshold fails the build.</div>
+  </div>
+  <pre class="no-prompt"><span class="cm">// WRONG — N+1: 26 queries for a 25-item page</span>
+$sales = <span class="cls">Sale</span>::<span class="fn">paginate</span>(<span class="num">25</span>);  <span class="cm">// $sale->customer->name in view = N+1</span>
+
+<span class="cm">// CORRECT — always exactly 3 queries regardless of page size</span>
+$sales = <span class="cls">Sale</span>::<span class="fn">with</span>([<span class="str">'customer:id,name,phone'</span>, <span class="str">'items.product:id,name,sku'</span>])
+              -><span class="fn">latest</span>(<span class="str">'sale_date'</span>)
+              -><span class="fn">cursorPaginate</span>(<span class="num">25</span>);
+<span class="cm">// cursorPaginate = no COUNT(*) query = critical for 10k tenant scale</span>
+<span class="cm">// :id,name,phone = column constraint = only fetch what's needed</span></pre>
+</section>
+
+<!-- ══════════ S5 — CACHING ══════════ -->
+<section class="section" id="s5" data-n="05">
+  <div class="sec-eye">Section 05 — Performance</div>
+  <h2 class="sec-h">Caching Architecture</h2>
+  <p class="sec-lead">Redis is the memory layer that makes the database optional for the majority of reads. Cache-aside pattern with Eloquent observer-based invalidation — stale data is architecturally impossible, not just unlikely.</p>
+
+  <h3>Cache Key Registry</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Key Pattern</th><th>TTL</th><th>Content</th><th>Invalidated By</th></tr></thead>
+    <tbody>
+      <tr><td><code>tenant:{slug}</code></td><td>1 hr</td><td>Full Business model</td><td>BusinessObserver::saved()</td></tr>
+      <tr><td><code>tenant:{id}:modules</code></td><td>1 hr</td><td>Enabled module keys array</td><td>BusinessModuleObserver::saved()</td></tr>
+      <tr><td><code>tenant:{id}:settings</code></td><td>1 hr</td><td>Business settings JSON</td><td>BusinessObserver::saved()</td></tr>
+      <tr><td><code>user:{id}:permissions</code></td><td>30 min</td><td>Permission slug array</td><td>UserRoleObserver::saved()</td></tr>
+      <tr><td><code>tenant:{id}:dashboard</code></td><td>5 min</td><td>All KPI counts + totals</td><td>Sale, Payment, Stock observers</td></tr>
+      <tr><td><code>tenant:{id}:stock:{pid}</code></td><td>1 min</td><td>Current stock quantity</td><td>StockMovementObserver::created()</td></tr>
+      <tr><td><code>tenant:{id}:products:p{n}</code></td><td>10 min</td><td>Paginated product list</td><td>ProductObserver::saved/deleted()</td></tr>
+      <tr><td><code>tenant:{id}:gold_rate:{date}</code></td><td>24 hr</td><td>Gold rates for date</td><td>GoldRateObserver::saved()</td></tr>
+      <tr><td><code>api:rate:{ip}:{route}</code></td><td>1 min</td><td>Request count (sliding window)</td><td>Auto-expires</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Cache-Aside with Auto-Invalidation</h3>
+  <pre class="no-prompt"><span class="cm">// app/Models/Concerns/Cacheable.php — mixed into all hot models</span>
+<span class="kw">trait</span> <span class="cls">Cacheable</span>
+{
+    <span class="kw">protected static function</span> <span class="fn">bootCacheable</span>(): <span class="kw">void</span>
+    {
+        <span class="kw">static</span>::<span class="fn">saved</span>(<span class="kw">fn</span>($m)  => <span class="cls">Cache</span>::<span class="fn">forget</span>(<span class="kw">static</span>::<span class="fn">cacheKey</span>($m->id)));
+        <span class="kw">static</span>::<span class="fn">deleted</span>(<span class="kw">fn</span>($m) => <span class="cls">Cache</span>::<span class="fn">forget</span>(<span class="kw">static</span>::<span class="fn">cacheKey</span>($m->id)));
+    }
+
+    <span class="kw">public static function</span> <span class="fn">cached</span>(<span class="kw">int</span> $id): <span class="kw">static</span>
+    {
+        <span class="kw">return</span> <span class="cls">Cache</span>::<span class="fn">remember</span>(
+            <span class="kw">static</span>::<span class="fn">cacheKey</span>($id), <span class="fn">now</span>()-><span class="fn">addHour</span>(),
+            <span class="kw">fn</span>() => <span class="kw">static</span>::<span class="fn">findOrFail</span>($id)
+        );
+    }
+}</pre>
+
+  <h3>Redis Production Hardening</h3>
+  <pre class="no-prompt"><span class="cm"># /etc/redis/redis.conf — production security settings</span>
+maxmemory 4gb
+maxmemory-policy allkeys-lru     <span class="cm"># evict LRU keys when memory full</span>
+appendonly yes                   <span class="cm"># AOF for durability</span>
+appendfsync everysec             <span class="cm"># flush to disk every second</span>
+requirepass your_strong_password
+bind 127.0.0.1                   <span class="cm"># NEVER expose Redis to internet</span>
+protected-mode yes
+rename-command FLUSHALL  <span class="str">""</span>    <span class="cm"># disable dangerous commands</span>
+rename-command FLUSHDB   <span class="str">""</span>
+rename-command CONFIG    <span class="str">""</span>
+rename-command DEBUG     <span class="str">""</span></pre>
+</section>
+
+<!-- ══════════ S6 — THREAT MODEL ══════════ -->
+<section class="section" id="s6" data-n="06">
+  <div class="sec-eye">Section 06 — Security</div>
+  <h2 class="sec-h">Threat Model</h2>
+  <p class="sec-lead">Every threat is documented, risk-rated, and mitigated before the first line of application code is written. Security is not a feature added at the end — it is the architectural foundation everything else stands on.</p>
+
+  <div class="alert a-crit">
+    <span class="alert-ico">!</span>
+    <div class="alert-txt"><strong>Zero Trust Principle — Enforced at Every Layer</strong> Every request is treated as untrusted regardless of origin. Internal service calls, admin users, and even platform administrators must authenticate and authorize every operation. There are no trusted networks — only verified identities with verified permissions on verified tenants.</div>
+  </div>
+
+  <h3>OWASP Top 10 Mitigation Matrix</h3>
+  <div class="tw"><table>
+    <thead><tr><th>#</th><th>Threat</th><th>Risk</th><th>Mitigation in This Platform</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>A01</strong></td>
+        <td><strong>Broken Access Control</strong></td>
+        <td><span class="pill p-r">Critical</span></td>
+        <td>BelongsToTenant global Eloquent scope. RBAC on every route. <code>authorize()</code> in every FormRequest. No direct object refs — all IDs filtered through tenant scope. Automated cross-tenant isolation tests in CI.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A02</strong></td>
+        <td><strong>Cryptographic Failures</strong></td>
+        <td><span class="pill p-r">Critical</span></td>
+        <td>AES-256-CBC for sensitive columns at rest via Laravel Crypt. TLS 1.3 only in transit. bcrypt cost 12 for passwords. No MD5/SHA1 anywhere in codebase. Separate ENCRYPTION_KEY from APP_KEY.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A03</strong></td>
+        <td><strong>Injection (SQL, OS, LDAP)</strong></td>
+        <td><span class="pill p-r">Critical</span></td>
+        <td>Eloquent parameterized queries only — raw() with user input is a build-failing lint error. FormRequest sanitizes all input before controller runs. No string-concatenated SQL anywhere in codebase.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A04</strong></td>
+        <td><strong>Insecure Design</strong></td>
+        <td><span class="pill p-a">High</span></td>
+        <td>Threat modeling before any module is built. Secure-by-default module system. <code>business_id</code> always from <code>tenant()</code>, never request body. API Resources are whitelists — no accidental field leakage.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A05</strong></td>
+        <td><strong>Security Misconfiguration</strong></td>
+        <td><span class="pill p-a">High</span></td>
+        <td>APP_DEBUG=false enforced in production. Secrets via env vars only — never in code or .env committed to git. Hardened Nginx + PHP config. CORS allowlist — no wildcard origins. No default credentials anywhere.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A06</strong></td>
+        <td><strong>Vulnerable Components</strong></td>
+        <td><span class="pill p-a">High</span></td>
+        <td>Dependabot + <code>composer audit</code> run on every CI build. Build fails on CVSS ≥7. Monthly manual dependency review. No abandoned packages. OWASP dependency-check in pipeline.</td>
+        <td><span class="pill p-c">Process</span></td>
+      </tr>
+      <tr>
+        <td><strong>A07</strong></td>
+        <td><strong>Authentication Failures</strong></td>
+        <td><span class="pill p-r">Critical</span></td>
+        <td>Rate limit login 5/min/IP via Redis. Account lockout after 10 consecutive failures. HTTPOnly + Secure + SameSite=Strict cookies. Session regeneration on privilege change. Token expiry enforced server-side.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A08</strong></td>
+        <td><strong>Data Integrity Failures</strong></td>
+        <td><span class="pill p-a">High</span></td>
+        <td><code>local_uuid</code> idempotency keys on all writable offline records. DB transactions for all multi-table writes. Immutable ledger pattern for financial data. Signed queue job payloads prevent tampering.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A09</strong></td>
+        <td><strong>Logging &amp; Monitoring Failures</strong></td>
+        <td><span class="pill p-a">High</span></td>
+        <td>Structured JSON logging. Centralized aggregation. Real-time alerting on anomalies (PagerDuty + Slack). Full audit trail in append-only activity_logs table. Security log retained ≥1 year.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+      <tr>
+        <td><strong>A10</strong></td>
+        <td><strong>SSRF</strong></td>
+        <td><span class="pill p-a">High</span></td>
+        <td>Cloudflare WAF SSRF rules at edge. No user-supplied URLs in server-side HTTP requests. Webhook destination allowlist. App servers have restricted outbound egress — only approved endpoints.</td>
+        <td><span class="pill p-g">Mitigated</span></td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h3>Platform-Specific Additional Threats</h3>
+  <div class="grid-3">
+    <div class="card lc lc-r"><div class="card-t">Tenant Data Leakage</div><div class="card-b">Risk: Tenant A reads Tenant B's data. Mitigation: BelongsToTenant scope on every model. Cross-tenant tests in CI on every PR. Response: 404 not 403 — don't reveal record existence.</div></div>
+    <div class="card lc lc-r"><div class="card-t">Privilege Escalation</div><div class="card-b">Risk: Low-privilege user reaches admin functions. Mitigation: <code>Gate::authorize()</code> in every controller. Roles are business-scoped. Super admin has a completely separate auth guard.</div></div>
+    <div class="card lc lc-a"><div class="card-t">Mass Assignment</div><div class="card-b">Risk: Attacker injects <code>business_id</code> or <code>is_admin</code> via POST. Mitigation: Eloquent <code>$fillable</code> whitelist. <code>business_id</code> always from <code>tenant()</code> — never from request body.</div></div>
+    <div class="card lc lc-a"><div class="card-t">Credential Stuffing</div><div class="card-b">Risk: Automated login using leaked password lists. Mitigation: 5 attempts/min/IP. Exponential backoff. CAPTCHA after 3 failures. HaveIBeenPwned API check on new password creation.</div></div>
+    <div class="card lc"><div class="card-t">Token Theft (Mobile)</div><div class="card-b">Risk: Bearer token intercepted. Mitigation: 30-day expiry. Rotation on IP change. Server-side revocation on logout. Stored in Keychain (iOS) / Keystore (Android) — never plain storage.</div></div>
+    <div class="card lc"><div class="card-t">Malicious File Upload</div><div class="card-b">Risk: PHP file uploaded and executed. Mitigation: MIME type check (not extension only). Max 10MB. Files stored in S3 — never in web root. ClamAV virus scan on every upload.</div></div>
+  </div>
+</section>
+
+<!-- ══════════ S7 — AUTH & RBAC ══════════ -->
+<section class="section" id="s7" data-n="07">
+  <div class="sec-eye">Section 07 — Security</div>
+  <h2 class="sec-h">Authentication &amp; Authorization</h2>
+  <p class="sec-lead">Layered identity verification with cryptographically secure tokens, 200+ granular permissions scoped per business, and anomaly detection on every authentication event.</p>
+
+  <div class="two-col">
+    <div>
+      <h3>Web Authentication Flow</h3>
+      <div class="steps">
+        <div class="step"><div class="step-n">1</div><div><div class="step-t">Credential Validation</div><div class="step-b">bcrypt cost 12 hash comparison. Timing-safe — prevents timing attacks. Rate limited: 5 attempts/min/IP via Redis sliding window. Account locked after 10 consecutive failures.</div></div></div>
+        <div class="step"><div class="step-n">2</div><div><div class="step-t">Session Creation</div><div class="step-b">Session stored in Redis (not files — files don't scale horizontally). Session ID regenerated on login. HTTPOnly + Secure + SameSite=Strict cookie enforced.</div></div></div>
+        <div class="step"><div class="step-n">3</div><div><div class="step-t">Optional 2FA</div><div class="step-b">TOTP via Google Authenticator. Backup codes stored as bcrypt hashes, not plaintext. Business owner can enforce 2FA for all users from settings panel.</div></div></div>
+      </div>
+    </div>
+    <div>
+      <h3>Mobile API Authentication</h3>
+      <div class="steps">
+        <div class="step"><div class="step-n">1</div><div><div class="step-t">POST /api/v1/auth/login</div><div class="step-b">Same credential validation. Returns Sanctum token (30-day expiry) + user + enabled modules + permissions — all in one response. Mobile app builds its entire UI from this single call.</div></div></div>
+        <div class="step"><div class="step-n">2</div><div><div class="step-t">Secure Token Storage</div><div class="step-b">Flutter: <code>flutter_secure_storage</code> uses iOS Keychain and Android Keystore. Never SharedPreferences or plain file storage. Token excluded from crash reports and analytics.</div></div></div>
+        <div class="step"><div class="step-n">3</div><div><div class="step-t">Token Lifecycle</div><div class="step-b">Refresh before expiry via <code>POST /api/v1/auth/refresh</code>. Old token revoked server-side. IP change triggers re-authentication. Logout revokes all tokens for that device.</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>RBAC Permission Schema — 200+ Permissions</h3>
+  <pre class="no-prompt"><span class="cm">// Format: {module}.{resource}.{action} — granular to individual operations</span>
+$permissions = [
+    <span class="cm">// POS Module — cashier can sell but not void without manager</span>
+    <span class="str">'pos.sales.view'</span>,      <span class="str">'pos.sales.create'</span>,    <span class="str">'pos.sales.void'</span>,
+    <span class="str">'pos.sales.discount'</span>,  <span class="str">'pos.sales.credit'</span>,    <span class="str">'pos.register.open'</span>,
+
+    <span class="cm">// HR Module — accountant sees payslips, cannot edit salary</span>
+    <span class="str">'hr.employees.view'</span>,   <span class="str">'hr.employees.create'</span>,  <span class="str">'hr.payroll.run'</span>,
+    <span class="str">'hr.salary.edit'</span>,      <span class="str">'hr.leaves.approve'</span>,
+
+    <span class="cm">// Accounts Module</span>
+    <span class="str">'accounts.view'</span>,       <span class="str">'accounts.journal.create'</span>,
+    <span class="str">'accounts.reports.view'</span>,
+
+    <span class="cm">// ... 200+ permissions across all 35 modules</span>
+];
+
+<span class="cm">// Used in FormRequest (double-checked — once in middleware, once in request)</span>
+<span class="kw">public function</span> <span class="fn">authorize</span>(): <span class="kw">bool</span>
+{
+    <span class="kw">return</span> $this-><span class="fn">user</span>()-><span class="fn">can</span>(<span class="str">'pos.sales.create'</span>);
+}</pre>
+
+  <h3>Role Templates Per Business Type</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Role</th><th>Business Types</th><th>Key Permissions</th><th>Denied</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Owner</strong></td><td>All</td><td>All permissions</td><td>None</td></tr>
+      <tr><td><strong>Manager</strong></td><td>All</td><td>All except delete, salary edit, payroll run</td><td>Cannot delete records or run payroll</td></tr>
+      <tr><td><strong>Cashier</strong></td><td>Retail, Food</td><td>pos.sales.*, pos.register.*, inventory.view</td><td>Reports, HR, accounts, suppliers</td></tr>
+      <tr><td><strong>Accountant</strong></td><td>All</td><td>accounts.*, expenses.*, reports.*</td><td>Employee salary amounts, payroll run</td></tr>
+      <tr><td><strong>Teacher</strong></td><td>Education</td><td>attendance.mark, exam.results.enter, students.view</td><td>Fees, HR, admin functions, payroll</td></tr>
+      <tr><td><strong>Warehouse Staff</strong></td><td>Retail, Manufacturing</td><td>inventory.*, purchases.receive</td><td>Sales data, financial reports</td></tr>
+      <tr><td><strong>Technician</strong></td><td>Computer Shop</td><td>service_jobs.*, inventory.view</td><td>Financial data, customer payments</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ══════════ S8 — DATA PROTECTION ══════════ -->
+<section class="section" id="s8" data-n="08">
+  <div class="sec-eye">Section 08 — Security</div>
+  <h2 class="sec-h">Data Protection</h2>
+  <p class="sec-lead">Data must be protected at rest, in transit, and during processing. Sensitive fields are encrypted at column level — a full database dump reveals ciphertext. An intercepted API call reveals nothing useful.</p>
+
+  <h3>Column-Level AES-256 Encryption</h3>
+  <pre class="no-prompt"><span class="cm">// app/Casts/EncryptedString.php — transparent encrypt/decrypt via Eloquent cast</span>
+<span class="kw">class</span> <span class="cls">EncryptedString</span> <span class="kw">implements</span> <span class="cls">CastsAttributes</span>
+{
+    <span class="kw">public function</span> <span class="fn">get</span>($model, $key, $value, $attributes): ?<span class="kw">string</span>
+    {
+        <span class="kw">return</span> $value ? <span class="cls">Crypt</span>::<span class="fn">decryptString</span>($value) : <span class="kw">null</span>;
+    }
+
+    <span class="kw">public function</span> <span class="fn">set</span>($model, $key, $value, $attributes): ?<span class="kw">string</span>
+    {
+        <span class="kw">return</span> $value ? <span class="cls">Crypt</span>::<span class="fn">encryptString</span>($value) : <span class="kw">null</span>;
+    }
+}
+
+<span class="cm">// Applied transparently in model $casts — works everywhere Eloquent is used</span>
+<span class="kw">class</span> <span class="cls">Employee</span> <span class="kw">extends</span> <span class="cls">Model</span>
+{
+    <span class="kw">protected</span> $casts = [
+        <span class="str">'cnic'</span>         => <span class="cls">EncryptedString</span>::class,   <span class="cm">// National ID card number</span>
+        <span class="str">'bank_account'</span> => <span class="cls">EncryptedString</span>::class,   <span class="cm">// Bank account details</span>
+        <span class="str">'salary'</span>       => <span class="cls">EncryptedDecimal</span>::class,  <span class="cm">// Custom cast preserving numeric ops</span>
+    ];
+}</pre>
+
+  <h4>Fields Encrypted at Column Level</h4>
+  <div class="grid-2">
+    <div class="card lc"><div class="card-t">Employee table</div><div class="card-b">CNIC / National ID · Bank account number · Basic salary · Date of birth</div></div>
+    <div class="card lc"><div class="card-t">Customer table</div><div class="card-b">CNIC · Phone number · Credit limit · Opening balance</div></div>
+    <div class="card lc lc-a"><div class="card-t">Medical Store</div><div class="card-b">Prescription content · Patient name · Doctor name · Dosage instructions</div></div>
+    <div class="card lc lc-a"><div class="card-t">Jewelry Shop</div><div class="card-b">Customer gold weight records · Loan amounts · Valuation notes</div></div>
+  </div>
+
+  <h3>TLS 1.3 Configuration</h3>
+  <pre class="no-prompt"><span class="cm"># /etc/nginx/ssl.conf — TLS 1.3 only, strong ciphers, HSTS</span>
+ssl_protocols TLSv1.3;
+ssl_ciphers TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256;
+ssl_prefer_server_ciphers off;
+ssl_session_tickets off;       <span class="cm"># disable for perfect forward secrecy</span>
+
+<span class="cm"># HSTS — enforce HTTPS for 2 years including all subdomains</span>
+add_header Strict-Transport-Security <span class="str">"max-age=63072000; includeSubDomains; preload"</span> always;
+
+<span class="cm"># OCSP Stapling — faster TLS handshake, no client CA lookup</span>
+ssl_stapling on;
+ssl_stapling_verify on;
+resolver 1.1.1.1 8.8.8.8 valid=300s;
+resolver_timeout 5s;</pre>
+
+  <h3>Security Response Headers</h3>
+  <pre class="no-prompt"><span class="cm"># Added to every HTTP response via Nginx — not application code</span>
+add_header X-Content-Type-Options   <span class="str">"nosniff"</span>                           always;
+add_header X-Frame-Options          <span class="str">"SAMEORIGIN"</span>                        always;
+add_header Referrer-Policy          <span class="str">"strict-origin-when-cross-origin"</span>   always;
+add_header Permissions-Policy       <span class="str">"camera=(), microphone=(), geolocation=()"</span> always;
+
+<span class="cm"># CSP — prevent XSS, restrict resource loading to trusted origins</span>
+add_header Content-Security-Policy <span class="str">"
+  default-src 'self';
+  script-src  'self' 'nonce-{REQUEST_NONCE}' cdn.jsdelivr.net;
+  style-src   'self' 'unsafe-inline' fonts.googleapis.com;
+  img-src     'self' data: *.s3.amazonaws.com;
+  font-src    'self' fonts.gstatic.com;
+  connect-src 'self' api.yourdomain.com;
+  frame-ancestors 'none';
+  base-uri 'self';
+  block-all-mixed-content;
+  upgrade-insecure-requests;
+"</span> always;</pre>
+
+  <h3>Secrets Management</h3>
+  <div class="alert a-warn">
+    <span class="alert-ico">!</span>
+    <div class="alert-txt"><strong>No Secrets in Code or Version Control — Ever</strong> The <code>.env</code> file is never committed. Production uses environment variables injected by the deployment system. Database passwords, API keys, and encryption keys are rotated every 90 days. A <code>git-secrets</code> pre-commit hook blocks accidental secret commits. Keep <code>ENCRYPTION_KEY</code> separate from <code>APP_KEY</code> — different keys for different purposes and different rotation schedules.</div>
+  </div>
+</section>
+
+<!-- ══════════ S9 — API SECURITY ══════════ -->
+<section class="section" id="s9" data-n="09">
+  <div class="sec-eye">Section 09 — Security</div>
+  <h2 class="sec-h">API Security</h2>
+  <p class="sec-lead">The API is the single attack surface for both web and mobile clients. Every pipeline stage has independent, non-bypassable controls. The API cannot be manipulated even by authenticated users beyond their explicit permissions.</p>
+
+  <h3>Multi-Layer Rate Limiting</h3>
+  <pre class="no-prompt"><span class="cm">// app/Providers/RouteServiceProvider.php</span>
+<span class="cm">// Layer 1: Cloudflare (1000 req/min/IP, 20/min for auth endpoints)</span>
+<span class="cm">// Layer 2: Laravel (per-user rate limits, stricter for sensitive routes)</span>
+
+<span class="cls">RateLimiter</span>::<span class="fn">for</span>(<span class="str">'api'</span>, <span class="kw">function</span> (<span class="cls">Request</span> $request) {
+    <span class="kw">return</span> <span class="cls">Limit</span>::<span class="fn">perMinute</span>(<span class="num">120</span>)
+                -><span class="fn">by</span>($request-><span class="fn">user</span>()?->id ?: $request-><span class="fn">ip</span>())
+                -><span class="fn">response</span>(<span class="kw">fn</span>() => <span class="fn">response</span>()-><span class="fn">json</span>([
+                    <span class="str">'success'</span> => <span class="kw">false</span>,
+                    <span class="str">'message'</span> => <span class="str">'Rate limit exceeded. Retry after 60 seconds.'</span>,
+                ], <span class="num">429</span>));
+});
+
+<span class="cm">// Stricter for sensitive operations</span>
+<span class="cls">RateLimiter</span>::<span class="fn">for</span>(<span class="str">'auth'</span>,    <span class="kw">fn</span>($r) => <span class="cls">Limit</span>::<span class="fn">perMinute</span>(<span class="num">5</span>)-><span class="fn">by</span>($r-><span class="fn">ip</span>()));
+<span class="cls">RateLimiter</span>::<span class="fn">for</span>(<span class="str">'sync'</span>,    <span class="kw">fn</span>($r) => <span class="cls">Limit</span>::<span class="fn">perMinute</span>(<span class="num">10</span>)-><span class="fn">by</span>($r-><span class="fn">user</span>()?->id));
+<span class="cls">RateLimiter</span>::<span class="fn">for</span>(<span class="str">'reports'</span>, <span class="kw">fn</span>($r) => <span class="cls">Limit</span>::<span class="fn">perMinute</span>(<span class="num">5</span>)-><span class="fn">by</span>($r-><span class="fn">user</span>()?->id));</pre>
+
+  <h3>FormRequest — Mandatory for Every Endpoint</h3>
+  <pre class="no-prompt"><span class="cm">// No controller may use $request->all() directly — ever</span>
+<span class="kw">class</span> <span class="cls">CreateSaleRequest</span> <span class="kw">extends</span> <span class="cls">FormRequest</span>
+{
+    <span class="kw">public function</span> <span class="fn">authorize</span>(): <span class="kw">bool</span>
+    {
+        <span class="kw">return</span> $this-><span class="fn">user</span>()-><span class="fn">can</span>(<span class="str">'pos.sales.create'</span>);  <span class="cm">// auth check HERE too</span>
+    }
+
+    <span class="kw">public function</span> <span class="fn">rules</span>(): <span class="kw">array</span>
+    {
+        <span class="kw">return</span> [
+            <span class="str">'items'</span>               => [<span class="str">'required'</span>, <span class="str">'array'</span>, <span class="str">'min:1'</span>, <span class="str">'max:100'</span>],
+            <span class="str">'items.*.product_id'</span>  => [<span class="str">'required'</span>, <span class="str">'integer'</span>, <span class="str">'exists:products,id'</span>],
+            <span class="str">'items.*.quantity'</span>    => [<span class="str">'required'</span>, <span class="str">'numeric'</span>, <span class="str">'min:0.001'</span>, <span class="str">'max:99999'</span>],
+            <span class="str">'items.*.unit_price'</span>  => [<span class="str">'required'</span>, <span class="str">'numeric'</span>, <span class="str">'min:0'</span>, <span class="str">'max:9999999'</span>],
+            <span class="str">'payment_method'</span>      => [<span class="str">'required'</span>, <span class="str">'in:cash,card,bank,credit'</span>],
+            <span class="str">'local_uuid'</span>          => [<span class="str">'nullable'</span>, <span class="str">'uuid'</span>],  <span class="cm">// offline sync idempotency</span>
+        ];
+    }
+}</pre>
+
+  <h3>CORS Policy — Allowlist Only</h3>
+  <pre class="no-prompt"><span class="cm">// config/cors.php — no wildcards, ever</span>
+<span class="kw">return</span> [
+    <span class="str">'paths'</span>                    => [<span class="str">'api/*'</span>],
+    <span class="str">'allowed_origins'</span>          => [],   <span class="cm">// populated from active business subdomains</span>
+    <span class="str">'allowed_origins_patterns'</span> => [<span class="str">'#^https://[\w-]+\.yourdomain\.com$#'</span>],
+    <span class="str">'allowed_methods'</span>          => [<span class="str">'GET'</span>, <span class="str">'POST'</span>, <span class="str">'PUT'</span>, <span class="str">'PATCH'</span>, <span class="str">'DELETE'</span>],
+    <span class="str">'allowed_headers'</span>          => [<span class="str">'Content-Type'</span>, <span class="str">'Authorization'</span>, <span class="str">'X-Requested-With'</span>],
+    <span class="str">'exposed_headers'</span>          => [<span class="str">'X-RateLimit-Limit'</span>, <span class="str">'X-RateLimit-Remaining'</span>],
+    <span class="str">'max_age'</span>                  => 3600,
+    <span class="str">'supports_credentials'</span>     => <span class="kw">true</span>,  <span class="cm">// required for session cookie auth on web</span>
+];</pre>
+</section>
+
+<!-- ══════════ S10 — NETWORK ══════════ -->
+<section class="section" id="s10" data-n="10">
+  <div class="sec-eye">Section 10 — Security</div>
+  <h2 class="sec-h">Network &amp; Perimeter Security</h2>
+  <p class="sec-lead">The network is defended at the edge, at the load balancer, and at the host firewall level. MySQL and Redis are architecturally unreachable from the internet — there is no exposed attack surface for direct database attacks.</p>
+
+  <div class="highlight">
+    <p style="font-family:var(--f-mono);font-size:11px;color:var(--muted);margin:0;line-height:2.4">
+      <span style="color:var(--cyan)">Internet</span>
+      <span style="color:var(--dim)">&nbsp;──→&nbsp;</span>
+      <span style="color:var(--indigo)">Cloudflare WAF + DDoS</span>
+      <span style="color:var(--dim)">&nbsp;──→&nbsp;</span>
+      <span style="color:var(--green)">Nginx (443 only)</span>
+      <span style="color:var(--dim)">&nbsp;──→&nbsp;</span>
+      <span style="color:var(--amber)">App Server (private VPC)</span>
+      <span style="color:var(--dim)">&nbsp;──→&nbsp;</span>
+      <span style="color:var(--red)">MySQL 127.0.0.1</span><br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+      <span style="color:var(--dim)">↳</span>
+      <span style="color:var(--red)">Redis 127.0.0.1 (never exposed externally)</span>
+    </p>
+  </div>
+
+  <h3>Host Firewall (UFW)</h3>
+  <pre class="no-prompt"><span class="cm"># Allow only what Nginx needs — block everything else</span>
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 443/tcp   <span class="cm"># HTTPS</span>
+ufw allow 80/tcp    <span class="cm"># HTTP → redirects to 443</span>
+ufw allow 22/tcp    <span class="cm"># SSH — restricted to admin IP allowlist in Cloudflare</span>
+ufw deny  3306      <span class="cm"># MySQL — never reachable from internet</span>
+ufw deny  6379      <span class="cm"># Redis — never reachable from internet</span>
+ufw enable
+
+<span class="cm"># SSH hardening (/etc/ssh/sshd_config)</span>
+<span class="cm"># PasswordAuthentication no   (key-based auth only)</span>
+<span class="cm"># PermitRootLogin no</span>
+<span class="cm"># AllowUsers deploy_user</span>
+<span class="cm"># MaxAuthTries 3</span></pre>
+
+  <h3>Cloudflare Security Rule Set</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Rule</th><th>Action</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Force HTTPS</strong></td><td>Redirect 301</td><td>Prevent any plaintext traffic — even accidental</td></tr>
+      <tr><td><strong>WAF OWASP Core Ruleset</strong></td><td>Block</td><td>SQLi, XSS, RFI, LFI, SSRF patterns — blocked before hitting Nginx</td></tr>
+      <tr><td><strong>Bot Fight Mode</strong></td><td>JS Challenge</td><td>Automated scanners, scrapers, and crawlers</td></tr>
+      <tr><td><strong>Auth endpoint rate limit</strong></td><td>Block 1hr</td><td>20 req/min from any IP to /api/v1/auth/* → block</td></tr>
+      <tr><td><strong>Minimum TLS version</strong></td><td>Block</td><td>Drop all connections attempting TLS &lt;1.3</td></tr>
+      <tr><td><strong>Scanner user-agents</strong></td><td>Block</td><td>Known UA strings: sqlmap, nikto, masscan, nmap, dirbuster</td></tr>
+      <tr><td><strong>Geo restriction</strong></td><td>Challenge</td><td>Countries outside served markets — CAPTCHA challenge not hard block</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ══════════ S11 — TENANT ISOLATION ══════════ -->
+<section class="section" id="s11" data-n="11">
+  <div class="sec-eye">Section 11 — Operations</div>
+  <h2 class="sec-h">Multi-Tenancy Isolation</h2>
+  <p class="sec-lead">With 10,000 businesses sharing one database, isolation is the most critical security property. It is enforced at three completely independent layers — any single one is architecturally sufficient to prevent cross-tenant access.</p>
+
+  <div class="grid-3">
+    <div class="card ac"><div class="card-t">Layer 1 — Middleware</div><div class="card-b">ResolveTenant middleware binds the current Business to Laravel's DI container. Every downstream component reads <code>tenant()</code> — there is no path to bypass it without modifying framework internals.</div></div>
+    <div class="card ac ac-g"><div class="card-t">Layer 2 — Eloquent Scope</div><div class="card-b">BelongsToTenant global scope appends <code>WHERE business_id = ?</code> to every query automatically. Cannot be forgotten by a developer. Cannot be accidentally removed by a refactor.</div></div>
+    <div class="card ac ac-i"><div class="card-t">Layer 3 — CI Isolation Tests</div><div class="card-b">Automated tests run on every PR: create records as Tenant A, authenticate as Tenant B, assert zero records visible. Build fails if isolation breaks. Cannot be deployed without passing.</div></div>
+  </div>
+
+  <pre class="no-prompt"><span class="cm">// BelongsToTenant.php — applied to every model</span>
+<span class="kw">trait</span> <span class="cls">BelongsToTenant</span>
+{
+    <span class="kw">protected static function</span> <span class="fn">bootBelongsToTenant</span>(): <span class="kw">void</span>
+    {
+        <span class="kw">static</span>::<span class="fn">addGlobalScope</span>(<span class="str">'tenant'</span>, <span class="kw">fn</span>(<span class="cls">Builder</span> $q) =>
+            $q-><span class="fn">where</span>(<span class="str">'business_id'</span>, <span class="fn">tenant</span>()?->id)
+        );
+        <span class="kw">static</span>::<span class="fn">creating</span>(<span class="kw">fn</span>($m) => $m->business_id = <span class="fn">tenant</span>()-><span class="fn">id</span>());
+    }
+}
+
+<span class="cm">// tests/Security/TenantIsolationTest.php — mandatory CI gate</span>
+<span class="kw">public function</span> <span class="fn">test_tenant_a_cannot_read_tenant_b_sales</span>(): <span class="kw">void</span>
+{
+    [$bizA, $bizB] = <span class="cls">Business</span>::<span class="fn">factory</span>(<span class="num">2</span>)-><span class="fn">create</span>();
+    $saleA = <span class="cls">Sale</span>::<span class="fn">factory</span>()-><span class="fn">for</span>($bizA)-><span class="fn">create</span>();
+
+    $this-><span class="fn">actingAsTenant</span>($bizB)-><span class="fn">getJson</span>(<span class="str">'/api/v1/sales'</span>)
+         -><span class="fn">assertJsonCount</span>(<span class="num">0</span>, <span class="str">'data'</span>);            <span class="cm">// zero records visible</span>
+
+    $this-><span class="fn">actingAsTenant</span>($bizB)
+         -><span class="fn">getJson</span>(<span class="str">"/api/v1/sales/{$saleA->id}"</span>)
+         -><span class="fn">assertStatus</span>(<span class="num">404</span>);                        <span class="cm">// 404 not 403 — don't reveal existence</span>
+}</pre>
+</section>
+
+<!-- ══════════ S12 — OBSERVABILITY ══════════ -->
+<section class="section" id="s12" data-n="12">
+  <div class="sec-eye">Section 12 — Operations</div>
+  <h2 class="sec-h">Observability &amp; Monitoring</h2>
+  <p class="sec-lead">You cannot secure or optimize what you cannot see. Every request, slow query, security event, and queue failure is captured, structured, and searchable — in real time.</p>
+
+  <h3>Logging Architecture</h3>
+  <pre class="no-prompt"><span class="cm">// config/logging.php — structured JSON for all channels</span>
+<span class="str">'channels'</span> => [
+    <span class="str">'stack'</span>    => [<span class="str">'driver'</span> => <span class="str">'stack'</span>, <span class="str">'channels'</span> => [<span class="str">'daily'</span>, <span class="str">'security'</span>]],
+
+    <span class="str">'daily'</span>    => [
+        <span class="str">'driver'</span>    => <span class="str">'daily'</span>,
+        <span class="str">'formatter'</span> => <span class="cls">JsonFormatter</span>::class,   <span class="cm">// machine-parseable every line</span>
+        <span class="str">'path'</span>      => <span class="fn">storage_path</span>(<span class="str">'logs/laravel.log'</span>),
+        <span class="str">'days'</span>      => <span class="num">30</span>,
+        <span class="str">'level'</span>     => <span class="str">'info'</span>,
+    ],
+
+    <span class="str">'security'</span> => [   <span class="cm">// separate channel — never auto-rotated away</span>
+        <span class="str">'driver'</span>    => <span class="str">'daily'</span>,
+        <span class="str">'formatter'</span> => <span class="cls">JsonFormatter</span>::class,
+        <span class="str">'path'</span>      => <span class="fn">storage_path</span>(<span class="str">'logs/security.log'</span>),
+        <span class="str">'days'</span>      => <span class="num">365</span>,   <span class="cm">// 1 year minimum retention</span>
+        <span class="str">'level'</span>     => <span class="str">'warning'</span>,
+    ],
+]</pre>
+
+  <h3>Event Logging Matrix</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Event</th><th>Channel</th><th>Fields Captured</th><th>Retention</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Every API request</strong></td><td>daily</td><td>method, url, user_id, business_id, duration_ms, status_code</td><td>30 days</td></tr>
+      <tr><td><strong>Failed auth attempts</strong></td><td>security</td><td>ip, user_agent, subdomain, attempted_email, timestamp</td><td>1 year</td></tr>
+      <tr><td><strong>Permission denied (403)</strong></td><td>security</td><td>user_id, business_id, permission_required, route</td><td>1 year</td></tr>
+      <tr><td><strong>All data changes</strong></td><td>activity_logs table</td><td>user, action, model, old_values JSON, new_values JSON, ip</td><td>Forever</td></tr>
+      <tr><td><strong>SQL slow queries (&gt;100ms)</strong></td><td>daily</td><td>query, bindings, duration_ms, connection</td><td>30 days</td></tr>
+      <tr><td><strong>Queue failures</strong></td><td>daily + alert</td><td>job class, payload, exception, attempt count, next retry</td><td>30 days</td></tr>
+      <tr><td><strong>Unhandled exceptions</strong></td><td>daily + alert</td><td>exception class, message, full trace, request context, user_id</td><td>30 days</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Alert Thresholds</h3>
+  <div class="grid-3">
+    <div class="card lc lc-r"><div class="card-t">Immediate (PagerDuty)</div><div class="card-b">&gt;50 failed logins/min from same IP · Any 500 spike &gt;5/min · Queue depth &gt;1,000 stuck · DB replication lag &gt;5s · Disk &gt;85% · Memory &gt;90%</div></div>
+    <div class="card lc lc-a"><div class="card-t">Warning (Slack)</div><div class="card-b">API p95 &gt;200ms · Slow queries &gt;10/min · Redis hit rate &lt;80% · Failed jobs &gt;10/hr · SSL cert expiry &lt;30 days</div></div>
+    <div class="card lc lc-g"><div class="card-t">Daily Digest (Email)</div><div class="card-b">New business signups · Top 10 slow queries · Cache hit/miss ratio · Queue throughput summary · Error rate by module</div></div>
+  </div>
+</section>
+
+<!-- ══════════ S13 — DISASTER RECOVERY ══════════ -->
+<section class="section" id="s13" data-n="13">
+  <div class="sec-eye">Section 13 — Operations</div>
+  <h2 class="sec-h">Disaster Recovery</h2>
+  <p class="sec-lead">Recovery procedures are tested before disaster strikes. An untested backup is not a backup — it is hope. RTO and RPO targets are measured by quarterly drills, not estimates.</p>
+
+  <div class="grid-2">
+    <div class="card lc lc-r"><div class="card-t">RTO — Recovery Time Objective</div><div class="card-b">&lt;4 hours for full restoration after catastrophic failure. &lt;15 minutes for automatic failover to hot standby replica if primary DB becomes unavailable.</div></div>
+    <div class="card lc lc-a"><div class="card-t">RPO — Recovery Point Objective</div><div class="card-b">&lt;1 hour maximum data loss. MySQL binlog streaming + hourly snapshots. Redis AOF every second. S3 versioning for all uploaded files.</div></div>
+  </div>
+
+  <h3>Backup Matrix</h3>
+  <div class="tw"><table>
+    <thead><tr><th>What</th><th>Frequency</th><th>Method</th><th>Retention</th><th>Test Schedule</th></tr></thead>
+    <tbody>
+      <tr><td><strong>MySQL full dump</strong></td><td>Daily 02:00</td><td>mysqldump → gzip → AES-256 → S3</td><td>30 days</td><td>Monthly restore test</td></tr>
+      <tr><td><strong>MySQL binlog (PITR)</strong></td><td>Continuous</td><td>Streamed to S3 in real-time</td><td>7 days</td><td>Quarterly point-in-time restore</td></tr>
+      <tr><td><strong>Redis snapshot</strong></td><td>Hourly</td><td>BGSAVE → S3</td><td>7 days</td><td>Weekly restore test</td></tr>
+      <tr><td><strong>S3 file uploads</strong></td><td>Real-time</td><td>S3 versioning + cross-region replication</td><td>1 year</td><td>Quarterly</td></tr>
+      <tr><td><strong>Application code</strong></td><td>Every git push</td><td>Git tags + Docker image registry</td><td>All versions</td><td>Every deployment</td></tr>
+      <tr><td><strong>Secrets / env config</strong></td><td>On every change</td><td>Encrypted secrets vault (versioned)</td><td>All versions</td><td>On credential rotation</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Failover Runbook</h3>
+  <div class="steps">
+    <div class="step"><div class="step-n">1</div><div><div class="step-t">Detect (Automated)</div><div class="step-b">Health check fails 3 consecutive probes (30s each). PagerDuty alert fires. Monitoring shows service degraded. Automated failover initiates if hot standby is configured.</div></div></div>
+    <div class="step"><div class="step-n">2</div><div><div class="step-t">Activate Maintenance Mode</div><div class="step-b"><code>php artisan down --secret=token</code>. Cloudflare shows maintenance page. Mobile POS clients automatically switch to offline mode — sales continue without internet.</div></div></div>
+    <div class="step"><div class="step-n">3</div><div><div class="step-t">Promote Read Replica to Primary</div><div class="step-b">Update <code>DB_HOST</code> in environment to replica address. Restart PHP-FPM gracefully. Verify connectivity. All writes now route to the promoted replica.</div></div></div>
+    <div class="step"><div class="step-n">4</div><div><div class="step-t">Restore Service</div><div class="step-b"><code>php artisan up</code>. Cloudflare health check recovers. Monitor error rates for 15 minutes. Confirm zero data integrity issues via spot-check queries.</div></div></div>
+    <div class="step"><div class="step-n">5</div><div><div class="step-t">Sync Offline POS Data</div><div class="step-b">Mobile clients reconnect and automatically trigger <code>POST /api/v1/sync/batch</code>. <code>local_uuid</code> idempotency keys prevent any duplicate records. Offline sales are recovered with zero loss.</div></div></div>
+  </div>
+</section>
+
+<!-- ══════════ S14 — CI/CD ══════════ -->
+<section class="section" id="s14" data-n="14">
+  <div class="sec-eye">Section 14 — Operations</div>
+  <h2 class="sec-h">CI/CD Deployment Pipeline</h2>
+  <p class="sec-lead">Every deployment is automated, gated behind automated tests, and zero-downtime. No human runs manual steps on the production server. No deployment happens without all security gates passing.</p>
+
+  <h3>Pipeline Gates — All Must Pass Before Deploy</h3>
+  <pre class="no-prompt"><span class="cm"># .github/workflows/deploy.yml — triggered on push to main branch</span>
+
+<span class="fn">jobs</span>:
+  <span class="fn">quality-gates</span>:
+    <span class="fn">steps</span>:
+      - <span class="fn">name</span>: PHP unit + feature tests (min 80% coverage)
+        <span class="fn">run</span>: php artisan test --coverage --min=80
+
+      - <span class="fn">name</span>: Tenant isolation security tests (MUST pass)
+        <span class="fn">run</span>: php artisan test --filter=TenantIsolation
+
+      - <span class="fn">name</span>: Static analysis — PHPStan level 8
+        <span class="fn">run</span>: vendor/bin/phpstan analyse
+
+      - <span class="fn">name</span>: Dependency security audit
+        <span class="fn">run</span>: composer audit
+
+      - <span class="fn">name</span>: OWASP dependency-check (fail on CVSS ≥ 7)
+        <span class="fn">run</span>: dependency-check --scan composer.lock --failOnCVSS 7
+
+      - <span class="fn">name</span>: Secrets scan (no credentials in code)
+        <span class="fn">run</span>: git-secrets --scan
+
+  <span class="fn">deploy</span>:
+    <span class="fn">needs</span>: quality-gates    <span class="cm"># deploy is blocked until all gates green</span>
+    <span class="fn">steps</span>:
+      - <span class="fn">name</span>: Zero-downtime deploy via Deployer
+        <span class="fn">run</span>: dep deploy production  <span class="cm"># symlink swap, auto-rollback on failure</span></pre>
+
+  <h3>Zero-Downtime Deploy Sequence</h3>
+  <div class="steps">
+    <div class="step"><div class="step-n">1</div><div><div class="step-t">Pull to new release directory</div><div class="step-b">New code cloned to <code>releases/YYYYMMDD-HHMMSS/</code>. <code>composer install --no-dev</code>. <code>artisan optimize</code>. Assets compiled. Not live yet — current traffic unaffected.</div></div></div>
+    <div class="step"><div class="step-n">2</div><div><div class="step-t">Run migrations (additive only)</div><div class="step-b"><code>php artisan migrate --force</code>. All migrations are always additive — new nullable columns, never renamed or dropped columns. Old code continues serving traffic during migration.</div></div></div>
+    <div class="step"><div class="step-n">3</div><div><div class="step-t">Atomic symlink swap</div><div class="step-b">Single <code>ln -nfs releases/YYYYMMDD current</code>. Nginx picks up new code on next request. In-flight requests complete on old code. No window of broken state — this is atomic.</div></div></div>
+    <div class="step"><div class="step-n">4</div><div><div class="step-t">Graceful PHP-FPM reload</div><div class="step-b"><code>php-fpm reload</code> — in-flight requests finish with old workers. New workers spawn with new code. Zero dropped connections. Takes &lt;1 second total.</div></div></div>
+    <div class="step"><div class="step-n">5</div><div><div class="step-t">Cache refresh + queue restart</div><div class="step-b"><code>cache:clear</code>, <code>config:cache</code>, <code>route:cache</code>, <code>view:cache</code>. Then <code>queue:restart</code> — workers finish their current job, then reload with new code. No stuck jobs.</div></div></div>
+    <div class="step"><div class="step-n">6</div><div><div class="step-t">Health check + auto-rollback</div><div class="step-b">Deployer runs health check after deploy. If &gt;5% of requests return 5xx errors in the next 60 seconds, it automatically restores the previous release symlink. Zero manual intervention needed.</div></div></div>
+  </div>
+</section>
+
+<!-- ══════════ S15 — COMPLIANCE ══════════ -->
+<section class="section" id="s15" data-n="15">
+  <div class="sec-eye">Section 15 — Compliance</div>
+  <h2 class="sec-h">Compliance &amp; Audit Trail</h2>
+  <p class="sec-lead">Every data-modifying action is permanently and immutably recorded. The audit trail exists to prove exactly what happened, when, and by whom — for legal, regulatory, forensic, and business-owner purposes.</p>
+
+  <h3>Immutable Audit Log — Schema</h3>
+  <pre class="no-prompt"><span class="cm">-- activity_logs: append-only table</span>
+<span class="cm">-- NO updated_at. NO deleted_at. NO soft deletes. Rows are never changed.</span>
+<span class="cls">CREATE TABLE</span> activity_logs (
+    id            <span class="cls">BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY</span>,
+    business_id   <span class="cls">BIGINT UNSIGNED NOT NULL</span>,
+    user_id       <span class="cls">BIGINT UNSIGNED NULL</span>,           <span class="cm">-- NULL for system/cron actions</span>
+    user_name     <span class="cls">VARCHAR(150) NULL</span>,             <span class="cm">-- denormalized — user may be deleted</span>
+    module        <span class="cls">VARCHAR(50) NULL</span>,
+    action        <span class="cls">VARCHAR(100) NOT NULL</span>,          <span class="cm">-- 'sale.created', 'payroll.approved'</span>
+    subject_type  <span class="cls">VARCHAR(100) NULL</span>,             <span class="cm">-- 'App\Models\Sale'</span>
+    subject_id    <span class="cls">BIGINT UNSIGNED NULL</span>,
+    old_values    <span class="cls">JSON NULL</span>,                     <span class="cm">-- complete state before change</span>
+    new_values    <span class="cls">JSON NULL</span>,                     <span class="cm">-- complete state after change</span>
+    ip_address    <span class="cls">VARCHAR(45) NULL</span>,
+    user_agent    <span class="cls">VARCHAR(255) NULL</span>,
+    created_at    <span class="cls">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>,
+
+    <span class="cls">INDEX</span> idx_biz_date (business_id, created_at),
+    <span class="cls">INDEX</span> idx_user     (user_id, created_at),
+    <span class="cls">INDEX</span> idx_subject  (subject_type, subject_id)
+) <span class="cls">PARTITION BY RANGE</span> (<span class="fn">YEAR</span>(created_at)) (...);  <span class="cm">-- partitioned for scale</span></pre>
+
+  <h3>What Is Audited</h3>
+  <div class="grid-3">
+    <div class="card lc"><div class="card-t">Financial Events</div><div class="card-b">Every sale create/void · Every purchase receipt · Every payment · Every expense · Every journal entry · Any amount modification</div></div>
+    <div class="card lc"><div class="card-t">HR &amp; Payroll</div><div class="card-b">Salary changes · Payroll approval + rejection · Employee create/edit/terminate · Leave approvals · Attendance manual overrides</div></div>
+    <div class="card lc"><div class="card-t">Security Events</div><div class="card-b">User login/logout · Failed login attempts · Permission changes · Module enable/disable · Settings changes · Data exports · Admin access</div></div>
+  </div>
+
+  <h3>Data Retention Policy</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Data Type</th><th>Hot Storage</th><th>Archive</th><th>Legal Minimum</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Financial records (sales, purchases)</strong></td><td>2 years</td><td>S3 Glacier</td><td>7 years (accounting regulations)</td></tr>
+      <tr><td><strong>Payroll records</strong></td><td>2 years</td><td>S3 Glacier</td><td>7 years</td></tr>
+      <tr><td><strong>Audit logs (activity_logs)</strong></td><td>1 year</td><td>S3 Glacier</td><td>Permanent — never deleted</td></tr>
+      <tr><td><strong>Security logs</strong></td><td>1 year</td><td>S3 Glacier</td><td>5 years minimum</td></tr>
+      <tr><td><strong>Student / education records</strong></td><td>Active + 3 years</td><td>S3 Glacier</td><td>10 years</td></tr>
+      <tr><td><strong>Soft-deleted records</strong></td><td>90 days</td><td>—</td><td>Hard deleted after 90-day grace period</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="alert a-ok">
+    <span class="alert-ico">✓</span>
+    <div class="alert-txt"><strong>Right to Erasure (GDPR-Ready)</strong> Business data deletion is handled by <code>DataErasureJob</code> — soft-deletes all records immediately, schedules hard delete after a 30-day grace period. Financial records are anonymized rather than deleted to comply with accounting law. The job cascades cleanly across all 90+ tables via the <code>business_id</code> foreign key relationship. A confirmation receipt is generated for compliance documentation.</div>
+  </div>
+
+  <div class="alert a-info">
+    <span class="alert-ico">i</span>
+    <div class="alert-txt"><strong>Annual Security Requirements</strong> External penetration test by a qualified third-party firm · Full OWASP audit of all new modules before release · Dependency vulnerability review · Access control audit (remove stale accounts and expired tokens) · Backup restoration drill (RTO/RPO verification) · Incident response tabletop exercise · Security log review</div>
+  </div>
+
+  <h3>Technology Stack Summary</h3>
+  <div class="grid-4">
+    <div class="card ac"><div class="card-t">Backend</div><div class="card-b">Laravel 11 · PHP 8.3 · Sanctum · nWidart Modules · Horizon</div></div>
+    <div class="card ac ac-g"><div class="card-t">Data</div><div class="card-b">MySQL 8.0 · Redis 7 · S3 Storage · Partitioned tables</div></div>
+    <div class="card ac ac-i"><div class="card-t">Frontend</div><div class="card-b">Blade + Alpine.js · Flutter Android/iOS · Chart.js · DataTables</div></div>
+    <div class="card ac ac-a"><div class="card-t">Infrastructure</div><div class="card-b">Cloudflare · Nginx · PHP-FPM · GitHub Actions · Deployer</div></div>
+  </div>
+
+</section>
+
+</main>
+</div>
+
+<script>
+(function () {
+  const items = document.querySelectorAll('.nav-item');
+  const sections = document.querySelectorAll('section[id]');
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        items.forEach(a => {
+          a.classList.toggle('on', a.getAttribute('href') === '#' + id);
+        });
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => io.observe(s));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+    "HR": true,
+    "Education": true,
+    "Inventory": true,
+    "Purchasing": true,
+    "POS": true,
+    "Accounting": true,
+    "Manufacturing": true,
+    "Specialized": true
+}

@@ -1,0 +1,11 @@
+{
+    "name": "Specialized",
+    "alias": "specialized",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Specialized\\Providers\\SpecializedServiceProvider"
+    ],
+    "files": []
+}

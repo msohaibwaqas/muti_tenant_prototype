@@ -1,0 +1,263 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:12px 0;font-family:var(--font-sans)}
+.layers{display:flex;flex-direction:column;gap:8px}
+.layer{border:1px solid var(--color-border-tertiary);border-radius:10px;overflow:hidden}
+.layer-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;user-select:none;background:var(--color-background-secondary)}
+.layer-header:hover{background:var(--color-background-tertiary)}
+.layer-title{font-size:13px;font-weight:500;color:var(--color-text-primary);display:flex;align-items:center;gap:8px}
+.layer-badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500}
+.layer-meta{font-size:11px;color:var(--color-text-tertiary)}
+.layer-body{padding:12px 14px;border-top:1px solid var(--color-border-tertiary);display:none}
+.layer-body.open{display:block}
+.tables-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tbl{border:1px solid var(--color-border-tertiary);border-radius:7px;padding:8px 10px;background:var(--color-background-primary)}
+.tbl-name{font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;font-family:var(--font-mono)}
+.tbl-cols{display:flex;flex-direction:column;gap:2px}
+.col{font-size:10px;color:var(--color-text-secondary);display:flex;justify-content:space-between;gap:4px}
+.col-name{color:var(--color-text-primary)}
+.pk{color:#0C447C;font-weight:500}
+.fk{color:#27500A}
+.idx{color:#633806}
+.tag-pk{background:#E6F1FB;color:#0C447C;border-radius:3px;padding:0 4px;font-size:9px}
+.tag-fk{background:#EAF3DE;color:#27500A;border-radius:3px;padding:0 4px;font-size:9px}
+.arch-note{font-size:11px;color:var(--color-text-secondary);margin-top:10px;padding:8px 10px;border-left:3px solid var(--color-border-secondary);border-radius:0 6px 6px 0;background:var(--color-background-secondary)}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--color-background-secondary);border:1px solid var(--color-border-tertiary);border-radius:8px;padding:10px;text-align:center}
+.stat-num{font-size:20px;font-weight:500;color:var(--color-text-primary)}
+.stat-lbl{font-size:10px;color:var(--color-text-tertiary);margin-top:2px}
+.chevron{font-size:10px;transition:transform .2s;color:var(--color-text-tertiary)}
+.chevron.open{transform:rotate(180deg)}
+</style>
+<div class="wrap">
+
+<div class="stat-row">
+  <div class="stat"><div class="stat-num">90</div><div class="stat-lbl">Total tables</div></div>
+  <div class="stat"><div class="stat-num">14</div><div class="stat-lbl">Layers / modules</div></div>
+  <div class="stat"><div class="stat-num">20+</div><div class="stat-lbl">Business types</div></div>
+  <div class="stat"><div class="stat-num">10k+</div><div class="stat-lbl">Businesses ready</div></div>
+</div>
+
+<div class="layers" id="layers"></div>
+</div>
+
+<script>
+const LAYERS = [
+  {
+    key:'L0', label:'Platform & Tenancy', color:{bg:'#EEEDFE',fg:'#3C3489'}, tables:[
+      {name:'platform_admins', cols:[['id','PK'],['name','str'],['email','uni'],['password','str'],['last_login_at','ts']]},
+      {name:'plans', cols:[['id','PK'],['name','str'],['max_users','int'],['modules_allowed','json'],['price_monthly','dec']]},
+      {name:'businesses', cols:[['id','PK'],['plan_id','FK'],['name','str'],['slug','uni'],['business_type','str'],['currency_code','chr'],['settings','json']]},
+      {name:'branches', cols:[['id','PK'],['business_id','FK'],['name','str'],['is_main','bool']]},
+      {name:'modules', cols:[['id','PK'],['key','uni'],['name','str'],['category','str']]},
+      {name:'business_modules', cols:[['id','PK'],['business_id','FK'],['module_key','str'],['is_enabled','bool'],['expires_at','ts']]},
+    ],
+    note:'Every table downstream carries business_id. This is the tenant registry — one row per client business.'
+  },
+  {
+    key:'L1', label:'Auth & Users', color:{bg:'#E6F1FB',fg:'#0C447C'}, tables:[
+      {name:'users', cols:[['id','PK'],['business_id','FK'],['employee_id','FK?'],['username','str'],['password','str'],['last_login_at','ts']]},
+      {name:'roles', cols:[['id','PK'],['business_id','FK'],['name','str'],['slug','str'],['is_system','bool']]},
+      {name:'permissions', cols:[['id','PK'],['module_key','str'],['slug','uni'],['name','str']]},
+      {name:'role_permissions', cols:[['role_id','FK'],['permission_id','FK']]},
+      {name:'user_roles', cols:[['user_id','FK'],['role_id','FK']]},
+      {name:'activity_logs', cols:[['id','PK'],['business_id','FK'],['user_id','FK'],['action','str'],['old_values','json'],['new_values','json']]},
+    ],
+    note:'Roles and permissions are business-scoped. A "Manager" at Shop A has no relation to "Manager" at School B.'
+  },
+  {
+    key:'L2', label:'HR & Payroll', color:{bg:'#E1F5EE',fg:'#085041'}, tables:[
+      {name:'departments', cols:[['id','PK'],['business_id','FK'],['name','str'],['parent_id','self']]},
+      {name:'designations', cols:[['id','PK'],['business_id','FK'],['name','str'],['department_id','FK']]},
+      {name:'employees', cols:[['id','PK'],['business_id','FK'],['cnic','str'],['basic_salary','dec'],['employment_type','enum'],['join_date','date']]},
+      {name:'salary_components', cols:[['id','PK'],['business_id','FK'],['name','str'],['type','enum'],['calc_type','enum']]},
+      {name:'employee_salaries', cols:[['id','PK'],['employee_id','FK'],['component_id','FK'],['amount','dec'],['effective_from','date']]},
+      {name:'payroll_runs', cols:[['id','PK'],['business_id','FK'],['month','int'],['year','int'],['status','enum'],['total_net','dec']]},
+      {name:'payroll_slips', cols:[['id','PK'],['payroll_run_id','FK'],['employee_id','FK'],['gross_salary','dec'],['net_salary','dec']]},
+      {name:'payroll_slip_lines', cols:[['id','PK'],['slip_id','FK'],['component_id','FK'],['amount','dec']]},
+      {name:'leave_types', cols:[['id','PK'],['business_id','FK'],['name','str'],['days_allowed','int'],['is_paid','bool']]},
+      {name:'leave_applications', cols:[['id','PK'],['employee_id','FK'],['leave_type_id','FK'],['from_date','date'],['status','enum']]},
+    ],
+    note:'Used by all 20 business types. A teacher, a mill worker, and a store cashier are all employees.'
+  },
+  {
+    key:'L3', label:'Attendance', color:{bg:'#E1F5EE',fg:'#085041'}, tables:[
+      {name:'shifts', cols:[['id','PK'],['business_id','FK'],['name','str'],['start_time','time'],['grace_minutes','int']]},
+      {name:'employee_shifts', cols:[['id','PK'],['employee_id','FK'],['shift_id','FK'],['effective_from','date']]},
+      {name:'attendances', cols:[['id','PK'],['business_id','FK'],['attendee_type','enum'],['attendee_id','FK'],['date','date'],['status','enum']]},
+      {name:'holidays', cols:[['id','PK'],['business_id','FK'],['name','str'],['date','date'],['type','enum']]},
+    ],
+    note:'attendee_type = "employee" or "student". One table handles both school attendance and staff attendance.'
+  },
+  {
+    key:'L4', label:'Education (School/College/University)', color:{bg:'#EEEDFE',fg:'#3C3489'}, tables:[
+      {name:'academic_years', cols:[['id','PK'],['business_id','FK'],['name','str'],['is_current','bool']]},
+      {name:'programs', cols:[['id','PK'],['business_id','FK'],['name','str'],['level','str'],['duration_years','int']]},
+      {name:'sections', cols:[['id','PK'],['business_id','FK'],['academic_year_id','FK'],['program_id','FK'],['name','str'],['capacity','int']]},
+      {name:'subjects', cols:[['id','PK'],['business_id','FK'],['name','str'],['credit_hours','int'],['type','enum']]},
+      {name:'section_subjects', cols:[['id','PK'],['section_id','FK'],['subject_id','FK'],['teacher_id','FK']]},
+      {name:'timetable_slots', cols:[['id','PK'],['section_id','FK'],['subject_id','FK'],['day_of_week','int'],['start_time','time']]},
+      {name:'students', cols:[['id','PK'],['business_id','FK'],['registration_no','str'],['name','str'],['guardian_phone','str']]},
+      {name:'enrollments', cols:[['id','PK'],['student_id','FK'],['section_id','FK'],['academic_year_id','FK'],['status','enum']]},
+      {name:'admission_applications', cols:[['id','PK'],['business_id','FK'],['applicant_name','str'],['program_id','FK'],['status','enum']]},
+      {name:'fee_types', cols:[['id','PK'],['business_id','FK'],['name','str'],['frequency','enum']]},
+      {name:'fee_structures', cols:[['id','PK'],['program_id','FK'],['fee_type_id','FK'],['amount','dec'],['due_day','int']]},
+      {name:'fee_invoices', cols:[['id','PK'],['student_id','FK'],['total_amount','dec'],['paid_amount','dec'],['status','enum']]},
+      {name:'fee_invoice_lines', cols:[['id','PK'],['invoice_id','FK'],['fee_type_id','FK'],['amount','dec']]},
+      {name:'fee_payments', cols:[['id','PK'],['invoice_id','FK'],['amount','dec'],['payment_method','enum']]},
+      {name:'exam_types', cols:[['id','PK'],['business_id','FK'],['name','str'],['weightage','dec']]},
+      {name:'exams', cols:[['id','PK'],['business_id','FK'],['exam_type_id','FK'],['name','str'],['status','enum']]},
+      {name:'exam_schedules', cols:[['id','PK'],['exam_id','FK'],['section_id','FK'],['subject_id','FK'],['total_marks','dec']]},
+      {name:'exam_results', cols:[['id','PK'],['exam_schedule_id','FK'],['student_id','FK'],['marks_obtained','dec'],['grade','str']]},
+      {name:'grade_scales', cols:[['id','PK'],['business_id','FK'],['grade','str'],['min_percent','dec'],['gpa','dec']]},
+    ],
+    note:'Programs flex from "Class 5" (school) to "BS Computer Science" (university). Same tables, different data.'
+  },
+  {
+    key:'L5', label:'Library, Transport & Hostel', color:{bg:'#EEEDFE',fg:'#3C3489'}, tables:[
+      {name:'book_categories', cols:[['id','PK'],['business_id','FK'],['name','str'],['parent_id','self']]},
+      {name:'library_books', cols:[['id','PK'],['business_id','FK'],['isbn','str'],['title','str'],['total_copies','int'],['available_copies','int']]},
+      {name:'library_issues', cols:[['id','PK'],['book_id','FK'],['borrower_type','enum'],['borrower_id','int'],['due_date','date'],['status','enum']]},
+      {name:'vehicles', cols:[['id','PK'],['business_id','FK'],['vehicle_no','str'],['capacity','int'],['driver_id','FK']]},
+      {name:'transport_routes', cols:[['id','PK'],['business_id','FK'],['name','str'],['vehicle_id','FK'],['fee','dec']]},
+      {name:'student_transport', cols:[['id','PK'],['student_id','FK'],['route_id','FK'],['stop_name','str']]},
+      {name:'hostels', cols:[['id','PK'],['business_id','FK'],['name','str'],['type','enum'],['fee_per_month','dec']]},
+      {name:'hostel_rooms', cols:[['id','PK'],['hostel_id','FK'],['room_no','str'],['capacity','int'],['occupied','int']]},
+      {name:'hostel_allotments', cols:[['id','PK'],['room_id','FK'],['student_id','FK'],['from_date','date'],['status','enum']]},
+    ],
+    note:'Education-specific modules. Only enabled for School, College, University clients.'
+  },
+  {
+    key:'L6', label:'Inventory & Products', color:{bg:'#EAF3DE',fg:'#27500A'}, tables:[
+      {name:'categories', cols:[['id','PK'],['business_id','FK'],['parent_id','self'],['name','str']]},
+      {name:'units', cols:[['id','PK'],['business_id','FK'],['name','str'],['short_name','str']]},
+      {name:'brands', cols:[['id','PK'],['business_id','FK'],['name','str']]},
+      {name:'products', cols:[['id','PK'],['business_id','FK'],['sku','str'],['barcode','str'],['product_type','enum'],['cost_price','dec'],['sale_price','dec'],['is_expiry_tracked','bool'],['is_serial_tracked','bool'],['meta','json']]},
+      {name:'product_variants', cols:[['id','PK'],['product_id','FK'],['name','str'],['sku','str'],['attributes','json']]},
+      {name:'warehouses', cols:[['id','PK'],['business_id','FK'],['branch_id','FK'],['name','str']]},
+      {name:'stock', cols:[['id','PK'],['warehouse_id','FK'],['product_id','FK'],['variant_id','FK?'],['quantity','dec'],['avg_cost','dec']]},
+      {name:'stock_movements', cols:[['id','PK'],['business_id','FK'],['product_id','FK'],['type','enum'],['quantity','dec'],['expiry_date','date'],['serial_no','str']]},
+      {name:'stock_transfers', cols:[['id','PK'],['business_id','FK'],['from_warehouse_id','FK'],['to_warehouse_id','FK'],['status','enum']]},
+      {name:'stock_transfer_items', cols:[['id','PK'],['transfer_id','FK'],['product_id','FK'],['quantity','dec']]},
+    ],
+    note:'stock_movements is the immutable ledger. The stock table is a materialized balance — always derivable from movements.'
+  },
+  {
+    key:'L7', label:'Suppliers & Purchasing', color:{bg:'#EAF3DE',fg:'#27500A'}, tables:[
+      {name:'suppliers', cols:[['id','PK'],['business_id','FK'],['name','str'],['credit_limit','dec'],['balance','dec']]},
+      {name:'purchases', cols:[['id','PK'],['business_id','FK'],['supplier_id','FK'],['purchase_no','str'],['total_amount','dec'],['payment_status','enum']]},
+      {name:'purchase_items', cols:[['id','PK'],['purchase_id','FK'],['product_id','FK'],['quantity','dec'],['unit_cost','dec'],['expiry_date','date']]},
+      {name:'supplier_payments', cols:[['id','PK'],['supplier_id','FK'],['purchase_id','FK?'],['amount','dec'],['payment_method','enum']]},
+    ],
+    note:'Full supplier ledger with credit tracking. Connects directly to stock_movements on receive.'
+  },
+  {
+    key:'L8', label:'POS & Sales', color:{bg:'#FAEEDA',fg:'#633806'}, tables:[
+      {name:'customers', cols:[['id','PK'],['business_id','FK'],['phone','str'],['balance','dec'],['loyalty_points','int']]},
+      {name:'registers', cols:[['id','PK'],['business_id','FK'],['branch_id','FK'],['name','str'],['is_open','bool']]},
+      {name:'sales', cols:[['id','PK'],['business_id','FK'],['invoice_no','str'],['customer_id','FK?'],['total_amount','dec'],['sale_type','enum'],['table_id','FK?'],['order_type','enum']]},
+      {name:'sale_items', cols:[['id','PK'],['sale_id','FK'],['product_id','FK'],['quantity','dec'],['unit_price','dec'],['cost_price','dec']]},
+      {name:'sale_payments', cols:[['id','PK'],['sale_id','FK'],['method','enum'],['amount','dec']]},
+      {name:'sale_returns', cols:[['id','PK'],['sale_id','FK'],['total_amount','dec'],['refund_method','enum']]},
+      {name:'sale_return_items', cols:[['id','PK'],['return_id','FK'],['sale_item_id','FK'],['quantity','dec']]},
+      {name:'customer_payments', cols:[['id','PK'],['customer_id','FK'],['sale_id','FK?'],['amount','dec']]},
+      {name:'restaurant_tables', cols:[['id','PK'],['business_id','FK'],['name','str'],['capacity','int'],['status','enum']]},
+    ],
+    note:'sale_payments is a split-payment table — one sale can have cash + card + loyalty points all at once.'
+  },
+  {
+    key:'L9', label:'Accounts & Expenses', color:{bg:'#FAECE7',fg:'#712B13'}, tables:[
+      {name:'account_groups', cols:[['id','PK'],['business_id','FK'],['name','str'],['type','enum'],['parent_id','self']]},
+      {name:'accounts', cols:[['id','PK'],['business_id','FK'],['group_id','FK'],['name','str'],['current_balance','dec'],['is_bank','bool']]},
+      {name:'journal_entries', cols:[['id','PK'],['business_id','FK'],['date','date'],['reference_type','str'],['reference_id','int'],['total_debit','dec'],['total_credit','dec']]},
+      {name:'journal_lines', cols:[['id','PK'],['journal_id','FK'],['account_id','FK'],['type','enum'],['amount','dec']]},
+      {name:'expense_categories', cols:[['id','PK'],['business_id','FK'],['name','str'],['account_id','FK']]},
+      {name:'expenses', cols:[['id','PK'],['business_id','FK'],['category_id','FK'],['amount','dec'],['date','date'],['status','enum']]},
+      {name:'register_sessions', cols:[['id','PK'],['register_id','FK'],['opening_cash','dec'],['closing_cash','dec'],['difference','dec']]},
+    ],
+    note:'Full double-entry accounting. Every sale, purchase, expense auto-generates journal entries via Laravel events.'
+  },
+  {
+    key:'L10', label:'Manufacturing & Milling', color:{bg:'#FCEBEB',fg:'#791F1F'}, tables:[
+      {name:'bom_templates', cols:[['id','PK'],['business_id','FK'],['product_id','FK'],['output_quantity','dec']]},
+      {name:'bom_items', cols:[['id','PK'],['bom_id','FK'],['raw_material_id','FK'],['quantity','dec'],['wastage_pct','dec']]},
+      {name:'production_orders', cols:[['id','PK'],['business_id','FK'],['bom_id','FK'],['planned_qty','dec'],['produced_qty','dec'],['status','enum']]},
+      {name:'production_consumptions', cols:[['id','PK'],['production_order_id','FK'],['product_id','FK'],['planned_qty','dec'],['actual_qty','dec']]},
+      {name:'quality_checks', cols:[['id','PK'],['business_id','FK'],['reference_type','str'],['reference_id','int'],['result','enum'],['parameters','json']]},
+      {name:'milling_batches', cols:[['id','PK'],['business_id','FK'],['raw_product_id','FK'],['output_product_id','FK'],['extraction_rate','dec'],['status','enum']]},
+    ],
+    note:'Used by Flour Mill, Rice Mill, Cotton Mill, Bakery, and general Manufacturing. BOM drives all production math.'
+  },
+  {
+    key:'L11', label:'Specialized Modules', color:{bg:'#F1EFE8',fg:'#444441'}, tables:[
+      {name:'prescriptions', cols:[['id','PK'],['business_id','FK'],['customer_id','FK'],['doctor_name','str'],['image','str']]},
+      {name:'serial_numbers', cols:[['id','PK'],['business_id','FK'],['product_id','FK'],['serial_no','str'],['status','enum'],['warranty_expiry','date']]},
+      {name:'service_jobs', cols:[['id','PK'],['business_id','FK'],['customer_id','FK'],['device_type','str'],['status','enum'],['technician_id','FK']]},
+      {name:'jewelry_items', cols:[['id','PK'],['product_id','FK'],['gross_weight','dec'],['karat','int'],['making_charges','dec']]},
+      {name:'gold_rates', cols:[['id','PK'],['business_id','FK'],['date','date'],['rate_per_gram_24k','dec']]},
+      {name:'tailoring_orders', cols:[['id','PK'],['business_id','FK'],['customer_id','FK'],['measurements','json'],['status','enum'],['delivery_date','date']]},
+      {name:'crop_seasons', cols:[['id','PK'],['business_id','FK'],['name','str'],['is_current','bool']]},
+      {name:'seed_varieties', cols:[['id','PK'],['product_id','FK'],['variety_name','str'],['crop_type','str'],['germination_rate','dec']]},
+      {name:'notifications', cols:[['id','PK'],['business_id','FK'],['type','str'],['recipient_type','str'],['status','enum']]},
+      {name:'report_configs', cols:[['id','PK'],['business_id','FK'],['report_type','str'],['filters','json'],['schedule','str']]},
+    ],
+    note:'Niche tables only enabled per module. medical_store gets prescriptions; computer_shop gets serial_numbers + service_jobs.'
+  },
+];
+
+const el = document.getElementById('layers');
+
+LAYERS.forEach((layer, i) => {
+  const div = document.createElement('div');
+  div.className = 'layer';
+  const tCount = layer.tables.length;
+  div.innerHTML = `
+    <div class="layer-header" onclick="toggle(this)">
+      <div class="layer-title">
+        <span class="layer-badge" style="background:${layer.color.bg};color:${layer.color.fg}">${layer.key}</span>
+        ${layer.label}
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="layer-meta">${tCount} table${tCount>1?'s':''}</span>
+        <span class="chevron">▼</span>
+      </div>
+    </div>
+    <div class="layer-body">
+      <div class="tables-grid">
+        ${layer.tables.map(t=>`
+          <div class="tbl">
+            <div class="tbl-name">${t.name}</div>
+            <div class="tbl-cols">
+              ${t.cols.map(([name,type])=>`
+                <div class="col">
+                  <span class="col-name">${name}</span>
+                  <span>${
+                    type==='PK'?'<span class="tag-pk">PK</span>':
+                    type==='FK'?'<span class="tag-fk">FK</span>':
+                    type==='FK?'?'<span class="tag-fk">FK?</span>':
+                    type==='uni'?'<span style="font-size:9px;color:var(--color-text-tertiary)">UNIQUE</span>':
+                    `<span style="font-size:9px;color:var(--color-text-tertiary)">${type}</span>`
+                  }</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="arch-note">${layer.note}</div>
+    </div>
+  `;
+  el.appendChild(div);
+});
+
+function toggle(header) {
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.chevron');
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// Open first by default
+document.querySelector('.layer-header').click();
+</script>

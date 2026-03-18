@@ -1,0 +1,76 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:14px 0;font-family:var(--font-sans)}
+.legend{display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--color-text-secondary)}
+.dot{width:10px;height:10px;border-radius:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.col-head{font-size:11px;font-weight:500;text-align:center;padding:7px 10px;border-radius:6px 6px 0 0;border:1px solid transparent;border-bottom:none}
+.col-head.green{background:#dcfce7;color:#166534;border-color:#86efac}
+.col-head.amber{background:#fef9c3;color:#854d0e;border-color:#fde047}
+.col-head.blue{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+.col-body{border:1px solid var(--color-border-tertiary);border-radius:0 0 6px 6px;padding:8px}
+.item{font-size:11px;padding:5px 8px;border-radius:5px;margin-bottom:4px;color:var(--color-text-primary);border-left:3px solid transparent;background:var(--color-background-secondary)}
+.item.green{border-left-color:#16a34a;background:#f0fdf4}
+.item.amber{border-left-color:#ca8a04;background:#fefce8}
+.item.blue{border-left-color:#2563eb;background:#eff6ff}
+.item .label{font-weight:500;display:block;margin-bottom:1px}
+.item .sub{font-size:10px;color:var(--color-text-secondary)}
+</style>
+<div class="wrap">
+<div class="legend">
+  <div class="leg"><div class="dot" style="background:#16a34a"></div>Zero changes needed</div>
+  <div class="leg"><div class="dot" style="background:#ca8a04"></div>Small additions needed</div>
+  <div class="leg"><div class="dot" style="background:#2563eb"></div>New work required</div>
+</div>
+<div class="cols">
+  <div>
+    <div class="col-head green">Backend (Laravel) — 90% ready</div>
+    <div class="col-body">
+      <div class="item green"><span class="label">All 90 DB tables</span><span class="sub">No changes at all</span></div>
+      <div class="item green"><span class="label">Service layer</span><span class="sub">Business logic reused 100%</span></div>
+      <div class="item green"><span class="label">Multi-tenancy</span><span class="sub">business_id works for mobile too</span></div>
+      <div class="item green"><span class="label">Queue &amp; jobs</span><span class="sub">Payroll, SMS, reports unchanged</span></div>
+      <div class="item green"><span class="label">Module system</span><span class="sub">Same modules, same permissions</span></div>
+      <div class="item green"><span class="label">Eloquent models</span><span class="sub">Same models, same scopes</span></div>
+      <div class="item amber"><span class="label">API routes</span><span class="sub">Expand existing api.php</span></div>
+      <div class="item amber"><span class="label">Auth — add FCM</span><span class="sub">Push notification token storage</span></div>
+      <div class="item amber"><span class="label">API Resources</span><span class="sub">Add/polish JSON transformers</span></div>
+      <div class="item amber"><span class="label">Sanctum tokens</span><span class="sub">Already there, add refresh logic</span></div>
+      <div class="item amber"><span class="label">File uploads</span><span class="sub">Add base64 / multipart support</span></div>
+      <div class="item amber"><span class="label">Offline sync API</span><span class="sub">Add bulk sync endpoint</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="col-head amber">API Layer — needs polish</div>
+    <div class="col-body">
+      <div class="item amber"><span class="label">Versioning</span><span class="sub">/api/v1/ structure (already planned)</span></div>
+      <div class="item amber"><span class="label">Pagination</span><span class="sub">cursor-based for mobile lists</span></div>
+      <div class="item amber"><span class="label">Response envelope</span><span class="sub">Standardise {data, meta, errors}</span></div>
+      <div class="item amber"><span class="label">Rate limiting</span><span class="sub">Per-token limits via Sanctum</span></div>
+      <div class="item amber"><span class="label">Filtering params</span><span class="sub">?date=&status=&branch_id=</span></div>
+      <div class="item blue"><span class="label">FCM push endpoint</span><span class="sub">Store device token on login</span></div>
+      <div class="item blue"><span class="label">Offline sync endpoint</span><span class="sub">POST /api/v1/sync/batch</span></div>
+      <div class="item blue"><span class="label">Dashboard API</span><span class="sub">Single call returns all KPIs</span></div>
+      <div class="item blue"><span class="label">Report PDF API</span><span class="sub">Return download URL not HTML</span></div>
+      <div class="item blue"><span class="label">Barcode lookup</span><span class="sub">GET /products?barcode=xxx</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="col-head blue">Mobile App — all new</div>
+    <div class="col-body">
+      <div class="item blue"><span class="label">Framework choice</span><span class="sub">Flutter (recommended) or React Native</span></div>
+      <div class="item blue"><span class="label">Auth screens</span><span class="sub">Login, forgot password, PIN lock</span></div>
+      <div class="item blue"><span class="label">Dashboard</span><span class="sub">KPI cards, charts per module</span></div>
+      <div class="item blue"><span class="label">POS screen</span><span class="sub">Barcode scan, cart, payment, receipt</span></div>
+      <div class="item blue"><span class="label">Inventory screens</span><span class="sub">Stock list, add stock, low-stock alerts</span></div>
+      <div class="item blue"><span class="label">Attendance screen</span><span class="sub">Mark present/absent, view reports</span></div>
+      <div class="item blue"><span class="label">Reports screen</span><span class="sub">Sales, stock, payroll summaries</span></div>
+      <div class="item blue"><span class="label">Offline mode</span><span class="sub">SQLite local store + sync queue</span></div>
+      <div class="item blue"><span class="label">Push notifications</span><span class="sub">Low stock, fee due, payroll alerts</span></div>
+      <div class="item blue"><span class="label">Camera integration</span><span class="sub">Barcode scan, receipt photo</span></div>
+    </div>
+  </div>
+</div>
+</div>

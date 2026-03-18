@@ -1,0 +1,153 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:14px 0;font-family:var(--font-sans)}
+.section{margin-bottom:18px}
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sec-num{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.sec-title{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.changes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.change{border:1px solid var(--color-border-tertiary);border-radius:7px;padding:10px 12px;background:var(--color-background-secondary)}
+.ch-title{font-size:12px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.ch-body{font-size:11px;color:var(--color-text-secondary);line-height:1.5}
+.effort{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500}
+.e-low{background:#dcfce7;color:#166534}
+.e-med{background:#fef9c3;color:#854d0e}
+.e-high{background:#fee2e2;color:#991b1b}
+.framework-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.fw{border:1px solid var(--color-border-secondary);border-radius:8px;padding:12px}
+.fw-name{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+.fw-tag{display:inline-block;font-size:10px;padding:1px 7px;border-radius:10px;font-weight:500;margin-bottom:6px}
+.fw-tag.rec{background:#dbeafe;color:#1e40af}
+.fw-tag.alt{background:#f1f5f9;color:#475569}
+.pro{font-size:11px;color:#16a34a;margin-bottom:2px}
+.con{font-size:11px;color:#dc2626;margin-bottom:2px}
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.week{border:1px solid var(--color-border-tertiary);border-radius:7px;padding:10px;background:var(--color-background-secondary)}
+.wk-label{font-size:10px;font-weight:500;color:var(--color-text-tertiary);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.wk-item{font-size:10px;color:var(--color-text-secondary);padding:2px 0;border-bottom:1px solid var(--color-border-tertiary);line-height:1.4}
+.wk-item:last-child{border-bottom:none}
+.wk-item.be{color:#0c447c}
+.wk-item.fe{color:#166534}
+</style>
+<div class="wrap">
+
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-num" style="background:#dbeafe;color:#1e40af">1</div>
+    <div class="sec-title">Laravel backend changes required</div>
+  </div>
+  <div class="changes">
+    <div class="change">
+      <div class="ch-title">Standardise API response envelope <span class="effort e-low">1–2 days</span></div>
+      <div class="ch-body">Wrap all API responses in {success, data, message, meta}. Create ApiResponse trait. Mobile apps need predictable structure.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">Cursor-based pagination <span class="effort e-low">1 day</span></div>
+      <div class="ch-body">Switch API list endpoints from page-based to cursor-based. Essential for smooth infinite scroll in mobile lists.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">FCM device token storage <span class="effort e-low">1 day</span></div>
+      <div class="ch-body">Add device_tokens table. Store FCM token on login. Used to push notifications to specific user devices.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">Sanctum token refresh <span class="effort e-low">1 day</span></div>
+      <div class="ch-body">Add token expiry (30 days) and refresh endpoint. Mobile apps need long-lived tokens unlike web sessions.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">Offline sync batch endpoint <span class="effort e-med">3–4 days</span></div>
+      <div class="ch-body">POST /api/v1/sync/batch accepts array of offline sales/attendance records. Processes them in sequence, returns success/conflict per item.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">Barcode product lookup <span class="effort e-low">2 hrs</span></div>
+      <div class="ch-body">GET /api/v1/products?barcode=xxx. Already have barcode column in products table. Just a query param filter.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">Dashboard single-call API <span class="effort e-med">2 days</span></div>
+      <div class="ch-body">GET /api/v1/dashboard returns all KPIs in one call — today's sales, stock alerts, pending fees, attendance summary. Cached in Redis.</div>
+    </div>
+    <div class="change">
+      <div class="ch-title">Image upload via base64 / multipart <span class="effort e-low">1 day</span></div>
+      <div class="ch-body">Extend existing upload logic to accept base64-encoded images from mobile. Needed for profile photos, product images, prescriptions.</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-num" style="background:#dcfce7;color:#166534">2</div>
+    <div class="sec-title">Framework recommendation</div>
+  </div>
+  <div class="framework-grid">
+    <div class="fw">
+      <div class="fw-name">Flutter</div>
+      <span class="fw-tag rec">Recommended</span>
+      <div class="pro">+ Single codebase → Android + iOS</div>
+      <div class="pro">+ Fastest UI rendering (Skia)</div>
+      <div class="pro">+ Best for POS with barcode scanner</div>
+      <div class="pro">+ Strong offline + SQLite support</div>
+      <div class="pro">+ Dart is easy to learn for PHP devs</div>
+      <div class="con">– New language (Dart) to learn</div>
+      <div class="con">– Larger app size than native</div>
+    </div>
+    <div class="fw">
+      <div class="fw-name">React Native</div>
+      <span class="fw-tag alt">Alternative</span>
+      <div class="pro">+ JavaScript — team may know it</div>
+      <div class="pro">+ Near-native components</div>
+      <div class="pro">+ Large community</div>
+      <div class="con">– Slower than Flutter for complex UIs</div>
+      <div class="con">– JS bridge overhead on older devices</div>
+      <div class="con">– More native code needed for POS</div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="sec-head">
+    <div class="sec-num" style="background:#fef9c3;color:#854d0e">3</div>
+    <div class="sec-title">8-week development timeline (parallel tracks)</div>
+  </div>
+  <div class="timeline">
+    <div class="week">
+      <div class="wk-label">Week 1–2</div>
+      <div class="wk-item be">Polish all API endpoints</div>
+      <div class="wk-item be">Standardise response format</div>
+      <div class="wk-item be">Add cursor pagination</div>
+      <div class="wk-item be">FCM token table + login</div>
+      <div class="wk-item fe">Flutter project setup</div>
+      <div class="wk-item fe">API client + auth layer</div>
+      <div class="wk-item fe">Login + PIN lock screen</div>
+    </div>
+    <div class="week">
+      <div class="wk-label">Week 3–4</div>
+      <div class="wk-item be">Offline sync endpoint</div>
+      <div class="wk-item be">Dashboard API endpoint</div>
+      <div class="wk-item be">Push notifications (FCM)</div>
+      <div class="wk-item fe">Dashboard + KPI cards</div>
+      <div class="wk-item fe">POS screen + barcode scan</div>
+      <div class="wk-item fe">Cart + payment + receipt</div>
+    </div>
+    <div class="week">
+      <div class="wk-label">Week 5–6</div>
+      <div class="wk-item be">Report PDF → URL endpoint</div>
+      <div class="wk-item be">Bulk upload endpoints</div>
+      <div class="wk-item fe">Inventory list + search</div>
+      <div class="wk-item fe">Attendance marking</div>
+      <div class="wk-item fe">HR — employee list</div>
+      <div class="wk-item fe">Offline mode + SQLite</div>
+    </div>
+    <div class="week">
+      <div class="wk-label">Week 7–8</div>
+      <div class="wk-item be">API load testing</div>
+      <div class="wk-item be">Security audit of tokens</div>
+      <div class="wk-item fe">Reports + charts screen</div>
+      <div class="wk-item fe">Push notification UI</div>
+      <div class="wk-item fe">Settings + profile</div>
+      <div class="wk-item fe">Play Store + App Store submit</div>
+    </div>
+  </div>
+  <div style="font-size:10px;color:var(--color-text-tertiary);margin-top:6px">Blue = backend work · Green = mobile app work · Both tracks run in parallel</div>
+</div>
+
+</div>

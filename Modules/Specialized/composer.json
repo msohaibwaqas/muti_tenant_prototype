@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/specialized",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Specialized\\": "app/",
+            "Modules\\Specialized\\Database\\Factories\\": "database/factories/",
+            "Modules\\Specialized\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Specialized\\Tests\\": "tests/"
+        }
+    }
+}

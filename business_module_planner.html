@@ -1,0 +1,260 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);color:var(--color-text-primary)}
+.wrap{padding:16px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tab{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--color-border-primary);color:var(--color-text-secondary);background:var(--color-background-secondary);transition:all .15s}
+.tab.active{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info)}
+.search{width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);font-size:13px;margin-bottom:14px;outline:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--color-border-tertiary);border-radius:10px;padding:12px;background:var(--color-background-secondary)}
+.card-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.badge{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500}
+.tag-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:11px;padding:2px 8px;border-radius:12px;border:1px solid var(--color-border-tertiary);color:var(--color-text-secondary);background:var(--color-background-primary)}
+.tag.core{background:#E6F1FB;color:#0C447C;border-color:#B5D4F4}
+.tag.optional{background:#EAF3DE;color:#27500A;border-color:#C0DD97}
+.tag.special{background:#FAEEDA;color:#633806;border-color:#FAC775}
+.legend{display:flex;gap:12px;margin-bottom:10px;font-size:11px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:4px}
+.dot{width:10px;height:10px;border-radius:3px}
+.dot-core{background:#B5D4F4}
+.dot-opt{background:#C0DD97}
+.dot-sp{background:#FAC775}
+.section-title{font-size:11px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 8px}
+.module-table{width:100%;border-collapse:collapse;font-size:12px}
+.module-table th{text-align:left;padding:6px 8px;font-weight:500;color:var(--color-text-secondary);border-bottom:1px solid var(--color-border-tertiary)}
+.module-table td{padding:5px 8px;border-bottom:1px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:top}
+.module-table tr:last-child td{border-bottom:none}
+.count{font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px}
+</style>
+<div class="wrap">
+
+<div class="tabs" id="tabs"></div>
+
+<div class="legend">
+  <div class="leg"><div class="dot dot-core"></div><span style="color:var(--color-text-secondary)">Core (always needed)</span></div>
+  <div class="leg"><div class="dot dot-opt"></div><span style="color:var(--color-text-secondary)">Optional (recommended)</span></div>
+  <div class="leg"><div class="dot dot-sp"></div><span style="color:var(--color-text-secondary)">Specialized (unique to type)</span></div>
+</div>
+
+<input class="search" id="search" placeholder="Search businesses or modules..." oninput="render()"/>
+<div id="out"></div>
+
+</div>
+
+<script>
+const MODULES = {
+  // Core shared
+  POS:         {label:'POS / Sales',         type:'core'},
+  INV:         {label:'Inventory',            type:'core'},
+  EXP:         {label:'Expenses',             type:'core'},
+  HR:          {label:'HR / Staff',           type:'core'},
+  ACC:         {label:'Accounts',             type:'core'},
+  RPT:         {label:'Reports',              type:'core'},
+  AUTH:        {label:'Auth / Users',         type:'core'},
+  // Optional shared
+  SUPP:        {label:'Suppliers',            type:'optional'},
+  CRM:         {label:'Customer CRM',         type:'optional'},
+  SMS:         {label:'SMS / Notifications',  type:'optional'},
+  DASH:        {label:'Dashboard',            type:'optional'},
+  BCODE:       {label:'Barcode / QR',         type:'optional'},
+  PAYROLL:     {label:'Payroll',              type:'optional'},
+  LOAN:        {label:'Loans / Dues',         type:'optional'},
+  WHOUSE:      {label:'Warehouse',            type:'optional'},
+  DELIV:       {label:'Delivery',             type:'optional'},
+  // Specialized
+  ADMIT:       {label:'Admissions',           type:'special'},
+  ATT:         {label:'Attendance',           type:'special'},
+  EXAM:        {label:'Exams / Results',      type:'special'},
+  FEE:         {label:'Fee Management',       type:'special'},
+  LIB:         {label:'Library',              type:'special'},
+  TRANS:       {label:'Transport',            type:'special'},
+  HOSTEL:      {label:'Hostel',               type:'special'},
+  TIMETABLE:   {label:'Timetable',            type:'special'},
+  SYLLABUS:    {label:'Syllabus',             type:'special'},
+  RESEARCH:    {label:'Research / Thesis',    type:'special'},
+  BOOK:        {label:'Book Catalog',         type:'special'},
+  RENT:        {label:'Book Rental',          type:'special'},
+  PRESCR:      {label:'Prescriptions',        type:'special'},
+  EXPIRE:      {label:'Expiry Tracking',      type:'special'},
+  RECIPE:      {label:'Recipe / Formula',     type:'special'},
+  PROD:        {label:'Production',           type:'special'},
+  RAWMAT:      {label:'Raw Materials',        type:'special'},
+  MILLING:     {label:'Milling / Processing', type:'special'},
+  QUALITY:     {label:'Quality Control',      type:'special'},
+  COTTON:      {label:'Cotton Grading',       type:'special'},
+  JEWEL:       {label:'Karat / Weight',       type:'special'},
+  TAILOR:      {label:'Tailoring Orders',     type:'special'},
+  FASHION:     {label:'Fashion / Seasons',    type:'special'},
+  FRAG:        {label:'Fragrance Catalog',    type:'special'},
+  COMPUTER:    {label:'Repair / Service',     type:'special'},
+  SERIAL:      {label:'Serial Numbers',       type:'special'},
+  SEED:        {label:'Seed Varieties',       type:'special'},
+  SEASON:      {label:'Season / Crop Mgmt',   type:'special'},
+  ONLINE:      {label:'Online Orders',        type:'special'},
+  TABLE:       {label:'Table / Order Mgmt',   type:'special'},
+  JUICE:       {label:'Menu / Recipes',       type:'special'},
+};
+
+const BUSINESSES = [
+  {
+    name:'School', cat:'Education',
+    desc:'Primary/secondary school management',
+    modules:['AUTH','ATT','ADMIT','EXAM','FEE','HR','PAYROLL','LIB','TRANS','EXP','SMS','TIMETABLE','DASH','RPT']
+  },
+  {
+    name:'College', cat:'Education',
+    desc:'Degree college with departments',
+    modules:['AUTH','ATT','ADMIT','EXAM','FEE','HR','PAYROLL','LIB','TRANS','EXP','SMS','TIMETABLE','SYLLABUS','CRM','DASH','RPT']
+  },
+  {
+    name:'University', cat:'Education',
+    desc:'Full university with research',
+    modules:['AUTH','ATT','ADMIT','EXAM','FEE','HR','PAYROLL','LIB','TRANS','HOSTEL','EXP','SMS','TIMETABLE','SYLLABUS','RESEARCH','LOAN','CRM','DASH','RPT']
+  },
+  {
+    name:'Book Shop', cat:'Retail',
+    desc:'Book retail and rental store',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','BOOK','RENT','BCODE','CRM','SMS','DASH','RPT']
+  },
+  {
+    name:'General Store', cat:'Retail',
+    desc:'Mixed goods retail shop',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Grocery Store', cat:'Retail',
+    desc:'Food and daily essentials',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','BCODE','EXPIRE','DELIV','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Jewelry Shop', cat:'Retail',
+    desc:'Gold, silver and gem jewelry',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','JEWEL','LOAN','CRM','SMS','HR','DASH','RPT']
+  },
+  {
+    name:'Shoe Store', cat:'Retail',
+    desc:'Footwear retail shop',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Cloth Shop', cat:'Retail',
+    desc:'Fabric and readymade clothes',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','FASHION','TAILOR','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Medical Store', cat:'Retail',
+    desc:'Pharmacy / medicine shop',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','PRESCR','EXPIRE','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Perfume Shop', cat:'Retail',
+    desc:'Fragrance and beauty products',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','FRAG','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Computer Shop', cat:'Retail',
+    desc:'Hardware, software and repairs',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','SERIAL','COMPUTER','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Bakery', cat:'Food',
+    desc:'Bread, cakes and baked goods',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','RECIPE','PROD','ONLINE','HR','CRM','DASH','RPT']
+  },
+  {
+    name:'Fast Food Shop', cat:'Food',
+    desc:'Quick service restaurant',
+    modules:['AUTH','POS','INV','EXP','ACC','TABLE','RECIPE','ONLINE','HR','CRM','SMS','DASH','RPT']
+  },
+  {
+    name:'Juice Corner', cat:'Food',
+    desc:'Fresh juice and beverage bar',
+    modules:['AUTH','POS','INV','EXP','ACC','JUICE','TABLE','HR','DASH','RPT']
+  },
+  {
+    name:'Seed Store', cat:'Agriculture',
+    desc:'Agricultural seeds and inputs',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','SEED','SEASON','BCODE','CRM','HR','DASH','RPT']
+  },
+  {
+    name:'Flour Mill', cat:'Manufacturing',
+    desc:'Wheat/grain milling operations',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','RAWMAT','MILLING','PROD','QUALITY','WHOUSE','HR','PAYROLL','DASH','RPT']
+  },
+  {
+    name:'Rice Mill', cat:'Manufacturing',
+    desc:'Rice processing and packing',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','RAWMAT','MILLING','PROD','QUALITY','WHOUSE','HR','PAYROLL','DASH','RPT']
+  },
+  {
+    name:'Cotton Mill', cat:'Manufacturing',
+    desc:'Cotton ginning and spinning',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','RAWMAT','PROD','COTTON','QUALITY','WHOUSE','HR','PAYROLL','DASH','RPT']
+  },
+  {
+    name:'Manufacturing', cat:'Manufacturing',
+    desc:'General product manufacturing',
+    modules:['AUTH','POS','INV','SUPP','EXP','ACC','RAWMAT','PROD','RECIPE','QUALITY','WHOUSE','HR','PAYROLL','DELIV','DASH','RPT']
+  },
+];
+
+const CATS = ['All',...[...new Set(BUSINESSES.map(b=>b.cat))]];
+
+let activeCat = 'All';
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let list = BUSINESSES.filter(b => {
+    const catOk = activeCat==='All' || b.cat===activeCat;
+    if (!q) return catOk;
+    const mLabels = b.modules.map(m=>MODULES[m].label.toLowerCase()).join(' ');
+    return catOk && (b.name.toLowerCase().includes(q) || mLabels.includes(q) || b.desc.toLowerCase().includes(q));
+  });
+
+  document.getElementById('out').innerHTML = `
+    <div class="count">${list.length} business type${list.length!==1?'s':''} shown</div>
+    <div class="grid">${list.map(b=>`
+      <div class="card">
+        <div class="card-title">
+          ${b.name}
+          <span class="badge" style="background:${catColor(b.cat).bg};color:${catColor(b.cat).fg}">${b.cat}</span>
+        </div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:6px">${b.desc} — ${b.modules.length} modules</div>
+        <div class="tag-row">${b.modules.map(m=>`
+          <span class="tag ${MODULES[m].type}" title="${MODULES[m].type}">${MODULES[m].label}</span>
+        `).join('')}</div>
+      </div>
+    `).join('')}</div>
+  `;
+}
+
+function catColor(cat){
+  const map={
+    'Education':{bg:'#EEEDFE',fg:'#3C3489'},
+    'Retail':{bg:'#E1F5EE',fg:'#085041'},
+    'Food':{bg:'#FAEEDA',fg:'#633806'},
+    'Agriculture':{bg:'#EAF3DE',fg:'#27500A'},
+    'Manufacturing':{bg:'#FAECE7',fg:'#712B13'},
+  };
+  return map[cat]||{bg:'#F1EFE8',fg:'#444441'};
+}
+
+const tabsEl = document.getElementById('tabs');
+CATS.forEach(c=>{
+  const btn = document.createElement('button');
+  btn.className='tab'+(c==='All'?' active':'');
+  btn.textContent = c;
+  btn.onclick=()=>{
+    activeCat=c;
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  };
+  tabsEl.appendChild(btn);
+});
+
+render();
+</script>
